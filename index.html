@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1020">
+<title>Class Pulse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- ==========================================================================
+     STEP 1 OF SETUP: paste your Firebase config between the braces below.
+     Until you do, the app runs in DEMO MODE (fake data, this device only).
+     ========================================================================== -->
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAc2qhOl-3gdlH78MLuXIk1UJFz84DJ3jg",
+  authDomain: "mennella-classroom-qanda.firebaseapp.com",
+  databaseURL: "https://mennella-classroom-qanda-default-rtdb.firebaseio.com",
+  projectId: "mennella-classroom-qanda",
+  storageBucket: "mennella-classroom-qanda.firebasestorage.app",
+  messagingSenderId: "1049208098364",
+  appId: "1:1049208098364:web:e9e92548da30aaca3cfd39"
+};
+window.TEACHER_PASSWORD = "AndyMoog";
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --ink:#0B1020; --ink2:#141B33; --ink3:#232E52; --line:#2B3760;
+  --paper:#F2EFE6; --muted:#93A0C8;
+  --clear:#3FD98D; --confused:#FF6B5A; --raise:#F5C451;
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;
+  --cond:"IBM Plex Sans Condensed","IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:10px;
+}
+html,body{height:100%}
+body{
+  margin:0; background:var(--ink); color:var(--paper); font-family:var(--sans);
+  font-size:16px; line-height:1.45; -webkit-font-smoothing:antialiased;
+  overscroll-behavior-y:none;
+}
+button{font:inherit; color:inherit; cursor:pointer; border:none; background:none}
+:focus-visible{outline:3px solid var(--raise); outline-offset:2px}
+.hidden{display:none !important}
+.eyebrow{
+  font-family:var(--cond); font-weight:700; text-transform:uppercase;
+  letter-spacing:.14em; font-size:.72rem; color:var(--muted);
+}
+
+/* ---------- landing ---------- */
+#landing{
+  min-height:100dvh; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:2rem; padding:2rem 1.25rem;
+}
+.brand{text-align:center}
+.brand h1{
+  font-family:var(--cond); font-weight:700; font-size:clamp(2.6rem,9vw,4.5rem);
+  letter-spacing:-.02em; margin:.2rem 0 .1rem; line-height:1;
+}
+.brand p{color:var(--muted); margin:0; font-size:.98rem}
+.pick{display:flex; gap:1rem; flex-wrap:wrap; justify-content:center; width:100%; max-width:34rem}
+.pick button{
+  flex:1 1 13rem; background:var(--ink2); border:1px solid var(--line);
+  border-radius:var(--r); padding:1.6rem 1.25rem; text-align:left;
+  transition:border-color .15s, transform .15s, background .15s;
+}
+.pick button:hover{border-color:var(--raise); transform:translateY(-2px)}
+.pick b{display:block; font-family:var(--cond); font-size:1.7rem; font-weight:700; line-height:1.1}
+.pick span{color:var(--muted); font-size:.88rem}
+
+/* ---------- shared list ---------- */
+.wrap{max-width:min(1400px,94vw); margin:0 auto; width:100%}
+.list{display:flex; flex-direction:column; gap:.6rem; padding:0 0 2rem}
+.card{
+  display:flex; gap:.9rem; align-items:flex-start;
+  background:var(--ink2); border:1px solid var(--line); border-left:3px solid var(--ink3);
+  border-radius:var(--r); padding:.85rem .95rem;
+}
+.card.hot{border-left-color:var(--raise)}
+.card.done{opacity:.42; border-left-color:var(--line)}
+.card .body{flex:1; min-width:0}
+.card .text{white-space:pre-wrap; overflow-wrap:anywhere; margin:0}
+.card .meta{
+  font-family:var(--mono); font-size:.72rem; color:var(--muted);
+  margin-top:.35rem; display:flex; gap:.75rem; flex-wrap:wrap; align-items:center;
+}
+.tag{
+  font-family:var(--cond); text-transform:uppercase; letter-spacing:.1em;
+  font-size:.64rem; font-weight:700; border:1px solid var(--line);
+  border-radius:99px; padding:.1rem .5rem; color:var(--muted);
+}
+.tag.mine{color:var(--raise); border-color:var(--raise)}
+.vote{
+  flex:0 0 auto; min-width:3.4rem; border:1px solid var(--line); border-radius:var(--r);
+  background:var(--ink); padding:.45rem .4rem; text-align:center; line-height:1.1;
+  transition:border-color .15s, background .15s;
+}
+.vote .n{font-family:var(--mono); font-weight:600; font-size:1.15rem; display:block}
+.vote .lbl{font-size:.6rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+.vote:hover:not(:disabled){border-color:var(--raise)}
+.vote.voted{border-color:var(--raise); background:rgba(245,196,81,.12); color:var(--raise)}
+.vote:disabled{cursor:default}
+.empty{
+  border:1px dashed var(--line); border-radius:var(--r); padding:2.5rem 1.25rem;
+  text-align:center; color:var(--muted);
+}
+
+/* ---------- student ---------- */
+#student{min-height:100dvh; display:flex; flex-direction:column}
+.tabs{
+  display:flex; gap:.35rem; padding:.6rem .75rem calc(.6rem + env(safe-area-inset-top));
+  padding-top:calc(.6rem + env(safe-area-inset-top)); background:var(--ink);
+  position:sticky; top:0; z-index:5; border-bottom:1px solid var(--line);
+}
+.tabs button{
+  flex:1; padding:.6rem .3rem; border-radius:var(--r); background:var(--ink2);
+  border:1px solid var(--line); font-family:var(--cond); font-weight:600;
+  font-size:.95rem; letter-spacing:.01em;
+}
+.tabs button[aria-selected="true"]{background:var(--paper); color:var(--ink); border-color:var(--paper)}
+.pane{flex:1; padding:1rem .75rem 0; display:flex; flex-direction:column}
+.composer{
+  position:sticky; bottom:0; background:linear-gradient(to top,var(--ink) 72%,transparent);
+  padding:.8rem 0 calc(.9rem + env(safe-area-inset-bottom));
+}
+textarea{
+  width:100%; background:var(--ink2); color:var(--paper); border:1px solid var(--line);
+  border-radius:var(--r); padding:.75rem .8rem; font:inherit; resize:none; min-height:5rem;
+}
+textarea::placeholder{color:var(--muted)}
+.composer .row{display:flex; align-items:center; gap:.75rem; margin-top:.5rem}
+.count{font-family:var(--mono); font-size:.75rem; color:var(--muted); margin-right:auto}
+.post{
+  background:var(--paper); color:var(--ink); border-radius:var(--r);
+  padding:.7rem 1.4rem; font-family:var(--cond); font-weight:700; font-size:1rem;
+}
+.post:disabled{opacity:.35; cursor:not-allowed}
+.meter-pick{flex:1; display:flex; flex-direction:column; gap:.9rem; padding:.5rem 0 2rem}
+.meter-pick button{
+  flex:1; min-height:9rem; border-radius:14px; border:2px solid var(--line);
+  background:var(--ink2); font-family:var(--cond); font-weight:700;
+  font-size:clamp(1.8rem,7vw,2.6rem); letter-spacing:.01em;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.2rem;
+  transition:background .18s, border-color .18s, color .18s;
+}
+.meter-pick button small{font-family:var(--sans); font-weight:400; font-size:.85rem; color:var(--muted)}
+.meter-pick button[data-state="clear"][aria-pressed="true"]{background:var(--clear); border-color:var(--clear); color:var(--ink)}
+.meter-pick button[data-state="confused"][aria-pressed="true"]{background:var(--confused); border-color:var(--confused); color:var(--ink)}
+.meter-pick button[aria-pressed="true"] small{color:rgba(11,16,32,.7)}
+.hint{color:var(--muted); font-size:.85rem; text-align:center; margin:0}
+
+/* ---------- teacher ---------- */
+#teacher{min-height:100dvh; display:flex; flex-direction:column}
+.banner{
+  display:flex; gap:1.25rem; align-items:stretch; padding:.9rem 1.25rem;
+  border-bottom:1px solid var(--line); background:var(--ink2);
+}
+.qr-slot{
+  flex:0 0 auto; width:112px; height:112px; border:1px solid var(--line); border-radius:var(--r);
+  background:var(--paper); display:flex; align-items:center; justify-content:center;
+  padding:6px; overflow:hidden;
+}
+.qr-slot.pending{background:var(--ink); color:var(--muted); font-size:.62rem; text-align:center; padding:.5rem}
+.qr-slot img,.qr-slot canvas{width:100%; height:100%}
+.meter{flex:1; display:flex; flex-direction:column; gap:.5rem; min-width:0}
+.meter .top{display:flex; align-items:baseline; gap:1rem}
+.meter .top .right{margin-left:auto; display:flex; gap:.5rem; align-items:center}
+.bar{flex:1; display:flex; gap:4px; min-height:64px}
+.seg{
+  border-radius:8px; display:flex; align-items:center; justify-content:center; gap:.6rem;
+  min-width:6.5rem; transition:flex-grow .45s cubic-bezier(.4,0,.2,1);
+  font-family:var(--mono); font-weight:600; color:var(--ink);
+  font-size:clamp(1.6rem,3.6vw,2.9rem); line-height:1; padding:0 .75rem;
+}
+.seg span{
+  font-family:var(--cond); font-size:.8rem; letter-spacing:.14em; text-transform:uppercase;
+  opacity:.72;
+}
+.seg.clear{background:var(--clear)}
+.seg.confused{background:var(--confused)}
+.seg.idle{background:var(--ink3); color:var(--muted)}
+.ghost{
+  border:1px solid var(--line); border-radius:var(--r); padding:.4rem .7rem;
+  font-family:var(--cond); font-weight:600; font-size:.8rem; color:var(--muted);
+}
+.ghost:hover{color:var(--paper); border-color:var(--paper)}
+.switch{display:flex; gap:.4rem; padding:1rem 1.25rem .75rem}
+.switch button{
+  padding:.55rem 1.5rem; border-radius:var(--r); border:1px solid var(--line);
+  background:var(--ink2); font-family:var(--cond); font-weight:700; font-size:1.15rem;
+}
+.switch button[aria-selected="true"]{background:var(--paper); color:var(--ink); border-color:var(--paper)}
+.switch .spacer{margin-left:auto}
+#teacher .pane{padding:0 1.25rem}
+#teacher .card{padding:1.05rem 1.15rem; font-size:clamp(1.05rem,1.8vw,1.6rem)}
+#teacher .vote{min-width:4.6rem}
+#teacher .vote .n{font-size:1.6rem}
+.rowbtn{
+  border:1px solid var(--line); border-radius:var(--r); padding:.45rem .8rem;
+  font-family:var(--cond); font-weight:600; font-size:.85rem; color:var(--muted); white-space:nowrap;
+}
+.rowbtn:hover{color:var(--paper); border-color:var(--paper)}
+.rowbtn.armed{color:var(--confused); border-color:var(--confused)}
+.rowbtn.on{color:var(--clear); border-color:var(--clear)}
+.card .acts{display:flex; flex-direction:column; gap:.4rem; flex:0 0 auto}
+
+/* ---------- gate ---------- */
+#gate{min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:1.5rem}
+#gate .box{width:min(24rem,100%); background:var(--ink2); border:1px solid var(--line); border-radius:var(--r); padding:1.75rem}
+#gate input{
+  width:100%; margin:.9rem 0 .8rem; background:var(--ink); border:1px solid var(--line);
+  border-radius:var(--r); padding:.75rem .8rem; color:var(--paper); font:inherit;
+}
+#gate .err{color:var(--confused); font-size:.85rem; min-height:1.2rem; margin:0 0 .6rem}
+.linkish{color:var(--muted); font-size:.85rem; text-decoration:underline; background:none; padding:.5rem 0}
+
+/* ---------- toast + status strip ---------- */
+#toast{
+  position:fixed; left:50%; bottom:1.5rem; transform:translate(-50%,1.5rem);
+  background:var(--paper); color:var(--ink); padding:.6rem 1.1rem; border-radius:99px;
+  font-family:var(--cond); font-weight:700; opacity:0; pointer-events:none;
+  transition:opacity .2s, transform .2s; z-index:50;
+}
+#toast.show{opacity:1; transform:translate(-50%,0)}
+#mode{
+  position:fixed; top:0; left:0; right:0; background:var(--raise); color:var(--ink);
+  font-family:var(--cond); font-weight:700; font-size:.75rem; letter-spacing:.06em;
+  text-align:center; padding:.25rem; z-index:60; text-transform:uppercase;
+}
+body.demo{padding-top:1.5rem}
+@media (prefers-reduced-motion:reduce){*{transition:none !important; animation:none !important}}
+@media (min-width:720px){
+  .meter-pick{flex-direction:row}
+  .pane{padding:1.25rem 1.25rem 0}
+  #student .wrap{max-width:52rem}
+}
+</style>
+</head>
+<body>
+
+<div id="mode" class="hidden">Demo mode — data stays on this device. Add your Firebase config to go live.</div>
+
+<!-- LANDING -->
+<section id="landing">
+  <div class="brand">
+    <p class="eyebrow">Live classroom board</p>
+    <h1>Class Pulse</h1>
+    <p>Anonymous. Nothing you post is tied to your name.</p>
+  </div>
+  <div class="pick">
+    <button id="goStudent"><b>Student</b><span>Ask, answer, and signal how you're following</span></button>
+    <button id="goTeacher"><b>Teacher</b><span>Display board — password required</span></button>
+  </div>
+</section>
+
+<!-- STUDENT -->
+<section id="student" class="hidden">
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tabQ" aria-selected="true">Questions</button>
+    <button role="tab" id="tabA" aria-selected="false">Answers</button>
+    <button role="tab" id="tabM" aria-selected="false">How's it going?</button>
+  </nav>
+
+  <div class="wrap pane" id="paneQ">
+    <div class="list" id="sQList"></div>
+    <div class="composer">
+      <textarea id="qText" maxlength="280" placeholder="Type a question. Everyone sees it, no one sees who wrote it."></textarea>
+      <div class="row"><span class="count" id="qCount">0 / 280</span><button class="post" id="qPost" disabled>Post question</button></div>
+    </div>
+  </div>
+
+  <div class="wrap pane hidden" id="paneA">
+    <div class="list" id="sAList"></div>
+    <div class="composer">
+      <textarea id="aText" maxlength="280" placeholder="Type your answer to the question just posed."></textarea>
+      <div class="row"><span class="count" id="aCount">0 / 280</span><button class="post" id="aPost" disabled>Post answer</button></div>
+    </div>
+  </div>
+
+  <div class="wrap pane hidden" id="paneM">
+    <div class="meter-pick">
+      <button data-state="clear" aria-pressed="false">Clear<small>I'm following this</small></button>
+      <button data-state="confused" aria-pressed="false">Confused<small>I've lost the thread</small></button>
+    </div>
+    <p class="hint">Change it whenever your answer changes. Tap the one you picked again to withdraw it.</p>
+  </div>
+</section>
+
+<!-- TEACHER GATE -->
+<section id="gate" class="hidden">
+  <div class="box">
+    <p class="eyebrow">Teacher access</p>
+    <input type="password" id="pwd" placeholder="Password" autocomplete="off">
+    <p class="err" id="pwdErr"></p>
+    <button class="post" id="pwdGo" style="width:100%">Open the board</button>
+    <button class="linkish" id="gateBack">Back</button>
+  </div>
+</section>
+
+<!-- TEACHER -->
+<section id="teacher" class="hidden">
+  <header class="banner">
+    <div class="qr-slot pending" id="qr">QR code appears here once this page is on a real URL</div>
+    <div class="meter">
+      <div class="top">
+        <span class="eyebrow">Confusion meter</span>
+        <span class="eyebrow" id="respTotal"></span>
+        <span class="right">
+          <button class="ghost" id="resetMeter">Reset meter</button>
+          <button class="ghost" id="fs">Full screen</button>
+        </span>
+      </div>
+      <div class="bar">
+        <div class="seg clear" id="segClear" style="flex-grow:1"><b id="nClear">0</b><span>Clear</span></div>
+        <div class="seg confused" id="segConfused" style="flex-grow:1"><b id="nConfused">0</b><span>Confused</span></div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="switch" role="tablist">
+    <button role="tab" id="tSwQ" aria-selected="true">Questions</button>
+    <button role="tab" id="tSwA" aria-selected="false">Answers</button>
+    <span class="spacer"></span>
+    <button class="rowbtn" id="clearAll">Clear all</button>
+    <button class="rowbtn" id="tExit">Exit</button>
+  </nav>
+
+  <div class="wrap pane"><div class="list" id="tList"></div></div>
+</section>
+
+<div id="toast"></div>
+
+<script type="module">
+/* =========================================================================
+   1. tiny helpers
+   ========================================================================= */
+const $ = s => document.querySelector(s);
+const el = (t,c) => { const n=document.createElement(t); if(c) n.className=c; return n; };
+const show = (id,on=true) => $(id).classList.toggle('hidden',!on);
+let toastTimer;
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),1800);
+}
+function ago(ts){
+  if(!ts) return 'just now';
+  const s=Math.max(0,(Date.now()-ts)/1000);
+  if(s<60) return 'just now';
+  const m=Math.floor(s/60); if(m<60) return m+'m ago';
+  return Math.floor(m/60)+'h ago';
+}
+const safeStore = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return mem[k]??null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){ mem[k]=v; } }
+};
+const mem = {};
+let deviceId = safeStore.get('cp_device');
+if(!deviceId){ deviceId = 'd'+Math.random().toString(36).slice(2,10); safeStore.set('cp_device',deviceId); }
+const seen = { q:new Set(), a:new Set(), mineQ:new Set(), mineA:new Set() };
+for(const k of ['q','a','mineQ','mineA']){
+  try{ (JSON.parse(safeStore.get('cp_'+k)||'[]')).forEach(v=>seen[k].add(v)); }catch(e){}
+}
+const remember = (k,id) => { seen[k].add(id); safeStore.set('cp_'+k, JSON.stringify([...seen[k]].slice(-500))); };
+
+/* =========================================================================
+   2. data layer — Firebase if configured, otherwise a local demo store
+   ========================================================================= */
+const cfg = window.FIREBASE_CONFIG || {};
+const live = cfg.databaseURL && !String(cfg.databaseURL).includes('PASTE_HERE');
+let store;
+
+function makeDemoStore(){
+  const data = {
+    questions:{
+      x1:{text:'Why does the cell bother exporting NADH to the mitochondria instead of using it in the cytosol?',ts:Date.now()-540000,votes:6,answered:false},
+      x2:{text:'Is the shuttle system the same in muscle and liver cells?',ts:Date.now()-300000,votes:2,answered:false},
+      x3:{text:'Can you go over the slide with the two curves again?',ts:Date.now()-120000,votes:0,answered:false}
+    },
+    answers:{
+      y1:{text:'Because the inner membrane is impermeable to NADH itself, so the electrons get handed off instead.',ts:Date.now()-200000,votes:4},
+      y2:{text:'It has something to do with where ATP synthase is.',ts:Date.now()-90000,votes:1}
+    },
+    status:{ a:{state:'clear'}, b:{state:'clear'}, c:{state:'confused'}, d:{state:'clear'} }
+  };
+  const subs = {questions:[],answers:[],status:[]};
+  const emit = k => subs[k].forEach(f=>f(structuredClone(data[k])));
+  const nid = () => 'n'+Math.random().toString(36).slice(2,9);
+  return {
+    on(k,f){ subs[k].push(f); f(structuredClone(data[k])); },
+    add(k,text){ const id=nid(); data[k][id]={text,ts:Date.now(),votes:0,answered:false}; emit(k); return id; },
+    vote(k,id){ if(data[k][id]){ data[k][id].votes++; emit(k); } },
+    answered(id,v){ if(data.questions[id]){ data.questions[id].answered=v; data.questions[id].answeredAt=Date.now(); emit('questions'); } },
+    del(k,id){ delete data[k][id]; emit(k); },
+    clear(k){ data[k]={}; emit(k); },
+    setStatus(state){ if(state) data.status[deviceId]={state,ts:Date.now()}; else delete data.status[deviceId]; emit('status'); },
+    resetStatus(){ data.status={}; emit('status'); }
+  };
+}
+
+async function makeFirebaseStore(){
+  const [{initializeApp}, m] = await Promise.all([
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js')
+  ]);
+  const db = m.getDatabase(initializeApp(cfg));
+  const meRef = m.ref(db,'status/'+deviceId);
+  return {
+    on(k,f){ m.onValue(m.ref(db,k), s => f(s.val()||{})); },
+    add(k,text){ const r=m.push(m.ref(db,k)); m.set(r,{text,ts:m.serverTimestamp(),votes:0,answered:false}); return r.key; },
+    vote(k,id){ m.runTransaction(m.ref(db,`${k}/${id}/votes`), v => (v||0)+1); },
+    answered(id,v){ m.update(m.ref(db,'questions/'+id),{answered:v,answeredAt:m.serverTimestamp()}); },
+    del(k,id){ m.remove(m.ref(db,`${k}/${id}`)); },
+    clear(k){ m.remove(m.ref(db,k)); },
+    setStatus(state){
+      if(state){ m.set(meRef,{state,ts:m.serverTimestamp()}); m.onDisconnect(meRef).remove(); }
+      else m.remove(meRef);
+    },
+    resetStatus(){ m.remove(m.ref(db,'status')); }
+  };
+}
+
+/* =========================================================================
+   3. state + sorting
+   ========================================================================= */
+const state = { questions:{}, answers:{}, status:{}, myStatus:null, sTab:'q', tTab:'q', armed:null };
+
+function sorted(map,{answeredLast=false}={}){
+  return Object.entries(map||{}).map(([id,v])=>({id,...v}))
+    .sort((a,b)=>{
+      if(answeredLast && !!a.answered !== !!b.answered) return a.answered ? 1 : -1;
+      if((b.votes||0)!==(a.votes||0)) return (b.votes||0)-(a.votes||0);
+      return (a.ts||0)-(b.ts||0);
+    });
+}
+function counts(){
+  let c=0,x=0;
+  for(const v of Object.values(state.status||{})){
+    if(v && v.state==='clear') c++; else if(v && v.state==='confused') x++;
+  }
+  return {c,x};
+}
+
+/* =========================================================================
+   4. rendering
+   ========================================================================= */
+function emptyBox(msg){ const d=el('div','empty'); d.textContent=msg; return d; }
+
+function studentCard(item,kind){
+  const key = kind==='questions'?'q':'a';
+  const card = el('div','card'+(item.answered?' done':'')+((item.votes||0)>0?' hot':''));
+  const btn = el('button','vote'+(seen[key].has(item.id)?' voted':''));
+  btn.innerHTML = `<b class="n">${item.votes||0}</b><span class="lbl">${kind==='questions'?'ask':'agree'}</span>`;
+  btn.disabled = seen[key].has(item.id) || !!item.answered;
+  btn.title = kind==='questions'?'Add your vote to this question':'Agree with this answer';
+  btn.onclick = () => { store.vote(kind,item.id); remember(key,item.id); render(); };
+  const body = el('div','body');
+  const p = el('p','text'); p.textContent = item.text; body.appendChild(p);
+  const meta = el('div','meta');
+  meta.append(document.createTextNode(ago(item.ts)));
+  if(seen[kind==='questions'?'mineQ':'mineA'].has(item.id)){ const t=el('span','tag mine'); t.textContent='yours'; meta.appendChild(t); }
+  if(item.answered){ const t=el('span','tag'); t.textContent='answered in class'; meta.appendChild(t); }
+  body.appendChild(meta);
+  card.append(btn,body);
+  return card;
+}
+
+function teacherCard(item,kind){
+  const card = el('div','card'+(item.answered?' done':'')+((item.votes||0)>0?' hot':''));
+  const v = el('div','vote');
+  v.innerHTML = `<b class="n">${item.votes||0}</b><span class="lbl">${kind==='questions'?'votes':'agree'}</span>`;
+  const body = el('div','body');
+  const p = el('p','text'); p.textContent = item.text; body.appendChild(p);
+  const meta = el('div','meta'); meta.textContent = ago(item.ts); body.appendChild(meta);
+  const acts = el('div','acts');
+  if(kind==='questions'){
+    const a = el('button','rowbtn'+(item.answered?' on':''));
+    a.textContent = item.answered?'Answered ✓':'Answered';
+    a.onclick = () => store.answered(item.id,!item.answered);
+    acts.appendChild(a);
+  }
+  const d = el('button','rowbtn'+(state.armed==='del:'+item.id?' armed':''));
+  d.textContent = state.armed==='del:'+item.id ? 'Delete?' : 'Remove';
+  d.onclick = () => {
+    if(state.armed==='del:'+item.id){ state.armed=null; store.del(kind,item.id); }
+    else { state.armed='del:'+item.id; setTimeout(()=>{ if(state.armed==='del:'+item.id){state.armed=null; render();} },4000); }
+    render();
+  };
+  acts.appendChild(d);
+  card.append(v,body,acts);
+  return card;
+}
+
+function fill(node,items,kind,maker,emptyMsg){
+  node.replaceChildren();
+  if(!items.length){ node.appendChild(emptyBox(emptyMsg)); return; }
+  items.forEach(i=>node.appendChild(maker(i,kind)));
+}
+
+function render(){
+  // student lists
+  fill($('#sQList'), sorted(state.questions,{answeredLast:true}), 'questions', studentCard,
+       'No questions yet. Post the first one — no one sees who asked.');
+  fill($('#sAList'), sorted(state.answers), 'answers', studentCard,
+       'Nothing here yet. When a question is posed out loud, type your answer below.');
+
+  // meter buttons
+  document.querySelectorAll('.meter-pick button').forEach(b=>{
+    b.setAttribute('aria-pressed', String(state.myStatus === b.dataset.state));
+  });
+
+  // teacher banner
+  const {c,x} = counts();
+  $('#nClear').textContent = c; $('#nConfused').textContent = x;
+  $('#respTotal').textContent = (c+x) ? `${c+x} responding` : 'waiting for signals';
+  const total = c+x;
+  $('#segClear').style.flexGrow = total ? Math.max(c,total*0.12) : 1;
+  $('#segConfused').style.flexGrow = total ? Math.max(x,total*0.12) : 1;
+  $('#segClear').classList.toggle('idle', total===0);
+  $('#segConfused').classList.toggle('idle', total===0);
+
+  // teacher list
+  const kind = state.tTab==='q' ? 'questions' : 'answers';
+  fill($('#tList'), sorted(state[kind],{answeredLast:kind==='questions'}), kind, teacherCard,
+       kind==='questions' ? 'No questions posted yet.' : 'No answers posted yet.');
+  $('#clearAll').textContent = state.armed==='clearAll' ? `Clear all ${kind}?` : 'Clear all';
+  $('#clearAll').classList.toggle('armed', state.armed==='clearAll');
+}
+setInterval(render, 30000); // keeps the "3m ago" stamps honest
+
+/* =========================================================================
+   5. navigation
+   ========================================================================= */
+function goto(view){
+  ['#landing','#student','#gate','#teacher'].forEach(id=>show(id,false));
+  show('#'+view);
+  try{ location.hash = view==='landing' ? '' : view; }catch(e){}
+  if(view==='teacher') drawQR();
+}
+$('#goStudent').onclick = () => goto('student');
+$('#goTeacher').onclick = () => { goto('gate'); $('#pwd').focus(); };
+$('#gateBack').onclick = () => goto('landing');
+$('#tExit').onclick = () => goto('landing');
+
+$('#pwdGo').onclick = tryPwd;
+$('#pwd').onkeydown = e => { if(e.key==='Enter') tryPwd(); };
+function tryPwd(){
+  if($('#pwd').value === window.TEACHER_PASSWORD){ $('#pwd').value=''; $('#pwdErr').textContent=''; goto('teacher'); }
+  else { $('#pwdErr').textContent = 'That password does not match. Case matters.'; }
+}
+
+function studentTab(t){
+  state.sTab=t;
+  $('#tabQ').setAttribute('aria-selected', String(t==='q'));
+  $('#tabA').setAttribute('aria-selected', String(t==='a'));
+  $('#tabM').setAttribute('aria-selected', String(t==='m'));
+  show('#paneQ', t==='q'); show('#paneA', t==='a'); show('#paneM', t==='m');
+}
+$('#tabQ').onclick=()=>studentTab('q'); $('#tabA').onclick=()=>studentTab('a'); $('#tabM').onclick=()=>studentTab('m');
+
+function teacherTab(t){
+  state.tTab=t; state.armed=null;
+  $('#tSwQ').setAttribute('aria-selected', String(t==='q'));
+  $('#tSwA').setAttribute('aria-selected', String(t==='a'));
+  render();
+}
+$('#tSwQ').onclick=()=>teacherTab('q'); $('#tSwA').onclick=()=>teacherTab('a');
+
+document.addEventListener('keydown', e => {
+  if($('#teacher').classList.contains('hidden')) return;
+  if(e.key==='ArrowLeft') teacherTab('q');
+  if(e.key==='ArrowRight') teacherTab('a');
+});
+
+$('#fs').onclick = () => {
+  if(document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.().catch(()=>toast('Full screen was blocked here — use F11.'));
+};
+
+/* =========================================================================
+   6. composing + posting
+   ========================================================================= */
+function wireComposer(taId,btnId,countId,kind,mineKey,label){
+  const ta=$(taId), btn=$(btnId), cnt=$(countId);
+  let cooling=false;
+  const sync=()=>{ cnt.textContent=`${ta.value.length} / 280`; btn.disabled = ta.value.trim().length<2 || cooling; };
+  ta.oninput=sync;
+  ta.onkeydown=e=>{ if((e.metaKey||e.ctrlKey)&&e.key==='Enter') btn.click(); };
+  btn.onclick=()=>{
+    const text=ta.value.trim(); if(text.length<2) return;
+    const id=store.add(kind,text); if(id) remember(mineKey,id);
+    ta.value=''; sync(); toast(label+' posted');
+    cooling=true; btn.disabled=true; setTimeout(()=>{cooling=false; sync();},2500);
+  };
+  sync();
+}
+wireComposer('#qText','#qPost','#qCount','questions','mineQ','Question');
+wireComposer('#aText','#aPost','#aCount','answers','mineA','Answer');
+
+document.querySelectorAll('.meter-pick button').forEach(b=>{
+  b.onclick=()=>{
+    const s=b.dataset.state;
+    state.myStatus = state.myStatus===s ? null : s;
+    store.setStatus(state.myStatus);
+    render();
+  };
+});
+
+$('#clearAll').onclick=()=>{
+  const kind = state.tTab==='q'?'questions':'answers';
+  if(state.armed==='clearAll'){ state.armed=null; store.clear(kind); toast('Board cleared'); }
+  else { state.armed='clearAll'; setTimeout(()=>{ if(state.armed==='clearAll'){state.armed=null; render();} },4000); }
+  render();
+};
+$('#resetMeter').onclick=()=>{ store.resetStatus(); state.myStatus=null; toast('Meter reset'); };
+
+/* =========================================================================
+   7. QR code — encodes this page's URL with #student
+   ========================================================================= */
+let qrDrawn=false;
+function drawQR(){
+  if(qrDrawn) return;
+  const slot=$('#qr');
+  const ok = /^https?:$/.test(location.protocol) && window.QRCode;
+  if(!ok) return;
+  const url = location.origin + location.pathname + '#student';
+  slot.textContent=''; slot.classList.remove('pending');
+  new window.QRCode(slot,{text:url,width:200,height:200,colorDark:'#0B1020',colorLight:'#F2EFE6',correctLevel:window.QRCode.CorrectLevel.M});
+  qrDrawn=true;
+}
+
+/* =========================================================================
+   8. boot
+   ========================================================================= */
+(async function boot(){
+  if(live){
+    try{ store = await makeFirebaseStore(); }
+    catch(err){ console.error(err); store = makeDemoStore(); showDemoBanner('Could not reach Firebase — running in demo mode.'); }
+  } else {
+    store = makeDemoStore(); showDemoBanner();
+  }
+  store.on('questions', v => { state.questions=v||{}; render(); });
+  store.on('answers',  v => { state.answers=v||{}; render(); });
+  store.on('status',   v => {
+    state.status=v||{};
+    const mine=state.status[deviceId];
+    state.myStatus = mine ? mine.state : (live ? null : state.myStatus);
+    render();
+  });
+  const h=(location.hash||'').replace('#','');
+  goto(h==='student' ? 'student' : 'landing');
+  render();
+})();
+
+function showDemoBanner(msg){
+  const b=$('#mode'); if(msg) b.textContent=msg;
+  b.classList.remove('hidden'); document.body.classList.add('demo');
+}
+</script>
+</body>
+</html>
