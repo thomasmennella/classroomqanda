@@ -205,6 +205,16 @@ textarea::placeholder,input::placeholder{color:var(--muted)}
 .tally .sub{font-family:var(--mono);font-size:.66rem;color:var(--muted);white-space:nowrap}
 .tally.closed{border-color:var(--line);background:var(--ink)}
 .tally.closed .n,.tally.closed .lbl{color:var(--muted)}
+
+/* ---------- unread badge on teacher tabs ---------- */
+.switch button[role=tab].fresh{border-color:var(--raise);color:var(--raise);animation:freshGlow 2s ease-in-out infinite}
+.switch button[role=tab].fresh::after{
+  content:attr(data-new);display:inline-block;margin-left:.55rem;
+  background:var(--raise);color:var(--ink);border-radius:99px;
+  min-width:1.4rem;padding:0 .4rem;font-family:var(--mono);font-size:.8rem;
+  font-weight:600;vertical-align:.08em;
+}
+@keyframes freshGlow{0%,100%{box-shadow:0 0 0 0 rgba(245,196,81,0)}50%{box-shadow:0 0 0 3px rgba(245,196,81,.22)}}
 .meter{flex:1;display:flex;flex-direction:column;gap:.5rem;min-width:0}
 .meter .top{display:flex;align-items:baseline;gap:1rem}
 .meter .top .right{margin-left:auto;display:flex;gap:.5rem;align-items:center}
@@ -418,9 +428,13 @@ const safeStore={ get(k){try{return localStorage.getItem(k)}catch(e){return mem[
                   set(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}} };
 let deviceId = safeStore.get('cp_device');
 if(!deviceId){ deviceId='d'+Math.random().toString(36).slice(2,10); safeStore.set('cp_device',deviceId); }
-const seen={q:new Set(),a:new Set(),mineQ:new Set(),mineA:new Set()};
+const seen={q:new Set(),a:new Set(),mineQ:new Set(),mineA:new Set(),tq:new Set(),ta:new Set()};
 for(const k of Object.keys(seen)){ try{(JSON.parse(safeStore.get('cp_'+k)||'[]')).forEach(v=>seen[k].add(v))}catch(e){} }
 const remember=(k,id)=>{ seen[k].add(id); safeStore.set('cp_'+k,JSON.stringify([...seen[k]].slice(-500))); };
+const rememberAll=(k,ids)=>{ let ch=false;
+  ids.forEach(id=>{ if(!seen[k].has(id)){ seen[k].add(id); ch=true; } });
+  if(ch) safeStore.set('cp_'+k,JSON.stringify([...seen[k]].slice(-800)));
+  return ch; };
 
 function compressImage(file,maxW=1200,quality=.72){
   return new Promise((res,rej)=>{
@@ -1135,6 +1149,19 @@ function render(){
   const attNeedsMe = !!state.attOpen && !myCheckIn();
   $('#tabH').classList.toggle('alert',attNeedsMe);
   $('#tSwT').classList.toggle('alert',!!state.attOpen);
+
+  // unread badges on the two student-content tabs
+  const onTeacher = !$('#teacher').classList.contains('hidden');
+  [['questions','tq','q','#tSwQ'],['answers','ta','a','#tSwA']].forEach(([node,key,tab,sel])=>{
+    const ids=Object.keys(state[node]||{});
+    let unread=0;
+    if(onTeacher && state.tTab===tab) rememberAll(key,ids);
+    else unread=ids.filter(id=>!seen[key].has(id)).length;
+    const btn=$(sel);
+    btn.classList.toggle('fresh',unread>0);
+    if(unread>0) btn.setAttribute('data-new',unread>99?'99+':unread);
+    else btn.removeAttribute('data-new');
+  });
 
   renderStudentLive();
   renderStudentAtt();
