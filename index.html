@@ -72,7 +72,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 
 #student{min-height:100dvh;display:flex;flex-direction:column}
 .tabs{display:flex;gap:.35rem;padding:calc(.6rem + env(safe-area-inset-top)) .75rem .6rem;background:var(--ink);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
-.tabs button{flex:1;padding:.6rem .25rem;border-radius:var(--r);background:var(--ink2);border:1px solid var(--line);font-family:var(--cond);font-weight:600;font-size:.88rem;position:relative}
+.tabs button{flex:1;padding:.6rem .15rem;border-radius:var(--r);background:var(--ink2);border:1px solid var(--line);font-family:var(--cond);font-weight:600;font-size:.82rem;position:relative;white-space:nowrap}
 .tabs button[aria-selected="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
 .tabs button.alert{border-color:var(--live);color:var(--live)}
 .tabs button.alert[aria-selected="true"]{background:var(--live);color:var(--ink);border-color:var(--live)}
@@ -159,6 +159,52 @@ textarea::placeholder,input::placeholder{color:var(--muted)}
   padding:.7rem 1.6rem;font-family:var(--cond);font-weight:700;font-size:1.05rem;
 }
 #qrBig .note{color:var(--muted);font-size:.8rem;margin:0}
+
+/* ---------- attendance ---------- */
+.privacy{
+  border:1px solid var(--line);border-left:3px solid var(--clear);border-radius:var(--r);
+  background:var(--ink2);padding:.85rem 1rem;margin:0 0 1rem;color:var(--muted);font-size:.88rem;
+}
+.privacy b{display:block;color:var(--paper);font-family:var(--cond);font-size:1rem;margin-bottom:.2rem}
+.namegrid{display:flex;flex-direction:column;gap:.6rem}
+.namegrid .two{display:flex;gap:.6rem}
+.namegrid .two input{flex:1;min-width:0}
+.checked{
+  border:2px solid var(--clear);border-radius:var(--r);background:rgba(63,217,141,.1);
+  padding:1.5rem 1.25rem;text-align:center;
+}
+.checked .who{font-family:var(--cond);font-weight:700;font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.1;margin:.3rem 0 0}
+.bignum{
+  font-family:var(--mono);font-weight:600;font-size:clamp(3rem,11vw,6rem);line-height:1;
+  color:var(--clear);display:block;
+}
+.attlive{border:2px solid var(--clear);border-radius:var(--r);background:var(--ink2);padding:1.5rem;margin-bottom:1.25rem;text-align:center}
+.attlive .what{font-family:var(--cond);font-weight:700;font-size:1.4rem;margin:.2rem 0 .6rem}
+.classrow{display:flex;gap:.8rem;align-items:center;background:var(--ink2);border:1px solid var(--line);border-radius:var(--r);padding:.8rem 1rem;flex-wrap:wrap}
+.classrow .nm{flex:1;min-width:8rem;font-family:var(--cond);font-weight:700;font-size:1.15rem}
+.classrow.on{border-color:var(--clear)}
+.sessrow{display:flex;gap:.8rem;align-items:center;background:var(--ink2);border:1px solid var(--line);border-radius:var(--r);padding:.7rem 1rem;font-size:.95rem;flex-wrap:wrap}
+.sessrow .dt{font-family:var(--mono);flex:0 0 auto}
+.sessrow .cl{flex:1;min-width:7rem;color:var(--muted)}
+.sessrow .ct{font-family:var(--mono);font-weight:600}
+
+/* ---------- live response tally ---------- */
+.tally{
+  flex:0 0 auto;min-width:8.5rem;border:2px solid var(--live);border-radius:var(--r);
+  background:rgba(111,168,255,.12);padding:.45rem .9rem;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.1rem;
+}
+.tally .n{
+  font-family:var(--mono);font-weight:600;line-height:1;color:var(--live);
+  font-size:clamp(2.1rem,4.4vw,3.4rem);
+}
+.tally .lbl{
+  font-family:var(--cond);font-weight:700;text-transform:uppercase;letter-spacing:.14em;
+  font-size:.68rem;color:var(--live);
+}
+.tally .sub{font-family:var(--mono);font-size:.66rem;color:var(--muted);white-space:nowrap}
+.tally.closed{border-color:var(--line);background:var(--ink)}
+.tally.closed .n,.tally.closed .lbl{color:var(--muted)}
 .meter{flex:1;display:flex;flex-direction:column;gap:.5rem;min-width:0}
 .meter .top{display:flex;align-items:baseline;gap:1rem}
 .meter .top .right{margin-left:auto;display:flex;gap:.5rem;align-items:center}
@@ -256,6 +302,7 @@ body.demo{padding-top:1.5rem}
     <button role="tab" id="tabQ" aria-selected="false">Ask</button>
     <button role="tab" id="tabA" aria-selected="false">Answer</button>
     <button role="tab" id="tabM" aria-selected="false">Pulse</button>
+    <button role="tab" id="tabH" aria-selected="false">Check in</button>
   </nav>
 
   <div class="wrap pane" id="paneL"><div id="sLive"></div></div>
@@ -283,6 +330,8 @@ body.demo{padding-top:1.5rem}
     </div>
     <p class="hint">Change it whenever your answer changes. Tap the one you picked again to withdraw it.</p>
   </div>
+
+  <div class="wrap pane hidden" id="paneH"><div id="sAtt"></div></div>
 </section>
 
 <!-- GATE -->
@@ -314,6 +363,11 @@ body.demo{padding-top:1.5rem}
         <div class="seg confused" id="segConfused" style="flex-grow:1"><b id="nConfused">0</b><span>Confused</span></div>
       </div>
     </div>
+    <div class="tally hidden" id="tally">
+      <b class="n" id="tallyN">0</b>
+      <span class="lbl" id="tallyLbl">Answered</span>
+      <span class="sub" id="tallySub"></span>
+    </div>
   </header>
 
   <nav class="switch" role="tablist">
@@ -321,6 +375,7 @@ body.demo{padding-top:1.5rem}
     <button role="tab" id="tSwB" aria-selected="false">Question bank</button>
     <button role="tab" id="tSwQ" aria-selected="false">Student questions</button>
     <button role="tab" id="tSwA" aria-selected="false">Student answers</button>
+    <button role="tab" id="tSwT" aria-selected="false">Attendance</button>
     <span class="spacer"></span>
     <button class="rowbtn hidden" id="clearAll">Clear all</button>
     <button class="rowbtn" id="tExit">Exit</button>
@@ -329,6 +384,7 @@ body.demo{padding-top:1.5rem}
   <div class="wrap pane">
     <div id="tLive"></div>
     <div id="tBank" class="hidden"></div>
+    <div id="tAtt" class="hidden"></div>
     <div class="list" id="tList"></div>
   </div>
 </section>
@@ -403,7 +459,9 @@ function makeDemoStore(){
     status:{a:{state:'clear'},b:{state:'clear'},c:{state:'confused'},d:{state:'clear'}},
     bank:{b1:{type:'mc',text:'Which shuttle delivers cytosolic electrons to Complex I?',choices:['Malate–aspartate','Glycerol-3-phosphate','Citrate','Carnitine'],correct:0,ts:now-86400000},
           b2:{type:'fr',text:'In one sentence, why does the glycerol-3-phosphate shuttle yield less ATP?',ts:now-80000000}},
-    current:null, responses:{}
+    current:null, responses:{},
+    classes:{c1:{name:'BIO-108',section:'02',ts:now-9e8}},
+    attOpen:null, attSessions:{}, attendance:{}
   };
   const subs=new Map();
   const emit=()=>subs.forEach((fns,p)=>fns.forEach(f=>f(structuredClone(getAt(data,p)??null))));
@@ -443,6 +501,7 @@ async function makeFirebaseStore(){
 
 /* ============================ state ============================ */
 const state={questions:{},answers:{},status:{},bank:{},current:null,responses:{},
+  classes:{},attOpen:null,attSessions:{},attendance:{},attSubbed:false,
   myStatus:null,sTab:'live',tTab:'live',armed:null,respPath:null,lastRun:null};
 const compose={type:'mc',choices:['',''],correct:null,image:null,editing:null};
 
@@ -581,6 +640,231 @@ function renderStudentLive(){
     safeStore.set(myAnswerKey(cur.runId),JSON.stringify({t})); toast('Answer submitted'); render(); };
   row.append(cnt,btn);
   const c=el('div'); c.append(ta,row); box.appendChild(c);
+}
+
+/* ============================ attendance ============================ */
+const todayKey = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
+const prettyDate = d => { const [y,m,dd]=d.split('-').map(Number);
+  return new Date(y,m-1,dd).toLocaleDateString(undefined,{month:'short',day:'numeric'}); };
+const normName = (f,l) => (l.trim()+'|'+f.trim()).toLowerCase().replace(/\s+/g,' ');
+const titleCase = s => s.trim().replace(/\s+/g,' ').replace(/\b\p{L}/gu,c=>c.toUpperCase());
+const classLabel = c => c ? c.name + (c.section ? ' · Sec '+c.section : '') : 'Class';
+const myCheckIn = () => { const o=state.attOpen; if(!o) return null;
+  try{ return JSON.parse(safeStore.get('cp_att_'+o.sessionId)||'null'); }catch(e){ return null; } };
+
+function csvCell(v){ const s=String(v??'');
+  return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }
+function downloadCSV(name,rows){
+  const body=rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+  const blob=new Blob(['﻿'+body],{type:'text/csv;charset=utf-8;'});
+  const a=el('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },0);
+}
+
+function exportClassGrid(classId){
+  const cls=state.classes[classId];
+  if(!cls){ toast('Class not found'); return; }
+  const sess=Object.entries(state.attSessions||{})
+    .filter(([,s])=>s.classId===classId)
+    .sort((a,b)=>a[1].date.localeCompare(b[1].date));
+  if(!sess.length){ toast('No attendance recorded for that class yet'); return; }
+
+  const dates=[...new Set(sess.map(([,s])=>s.date))].sort();
+  const people=new Map(); // normalized -> {last, first, days:Set}
+  sess.forEach(([sid,s])=>{
+    Object.values(state.attendance[sid]||{}).forEach(e=>{
+      if(!e||!e.l) return;
+      const k=normName(e.f||'',e.l||'');
+      if(!people.has(k)) people.set(k,{last:titleCase(e.l||''),first:titleCase(e.f||''),days:new Set()});
+      people.get(k).days.add(s.date);
+    });
+  });
+  if(!people.size){ toast('No names recorded for that class yet'); return; }
+
+  const rows=[];
+  rows.push([classLabel(cls).replace(' · ',' ')+' — attendance']);
+  rows.push([]);
+  rows.push(['Last','First',...dates,'Days present']);
+  [...people.values()]
+    .sort((a,b)=> a.last.localeCompare(b.last) || a.first.localeCompare(b.first))
+    .forEach(p=>rows.push([p.last,p.first,...dates.map(d=>p.days.has(d)?'X':''),p.days.size]));
+  rows.push([]);
+  rows.push(['Checked in','',...dates.map(d=>
+    sess.filter(([,s])=>s.date===d).reduce((n,[sid])=>n+Object.keys(state.attendance[sid]||{}).length,0)),'']);
+
+  const safe=(cls.name+(cls.section?'-sec'+cls.section:'')).replace(/[^\w.-]+/g,'-');
+  downloadCSV(`${safe}-attendance.csv`,rows);
+  toast('Spreadsheet downloaded');
+}
+
+function openAttendance(classId){
+  const cls=state.classes[classId]; if(!cls) return;
+  const date=todayKey(), sessionId=`${date}__${classId}`;
+  store.set('attSessions/'+sessionId,{classId,name:cls.name,section:cls.section||'',date,openedAt:store.stamp()});
+  store.set('attOpen',{sessionId,classId,label:classLabel(cls),date});
+  toast('Attendance open — '+classLabel(cls));
+}
+function closeAttendance(){ store.remove('attOpen'); toast('Attendance closed'); }
+
+function renderStudentAtt(){
+  const box=$('#sAtt'); box.replaceChildren();
+  const open=state.attOpen;
+
+  const note=el('div','privacy');
+  note.innerHTML='<b>Your name is used for attendance only</b>'+
+    'It is not attached to any question you ask, answer you post, or Clear/Confused signal you send. '+
+    'Those stay anonymous — there is no way to trace them back to you.';
+
+  if(!open){ const n=el('div','notice');
+    n.innerHTML='<b>Check-in is closed</b><p>When attendance opens, this tab is where you sign in.</p>';
+    box.append(n,note); return; }
+
+  const mine=myCheckIn();
+  if(mine){
+    const c=el('div','checked');
+    const e1=el('p','eyebrow'); e1.textContent='Checked in · '+open.label;
+    const w=el('p','who'); w.textContent=mine.f+' '+mine.l;
+    const h=el('p','hint'); h.style.marginTop='.6rem'; h.textContent='You are on the list. This cannot be changed.';
+    c.append(e1,w,h); box.append(c,note); return;
+  }
+
+  const head=el('p','eyebrow'); head.textContent='Check in · '+open.label;
+  const grid=el('div','namegrid');
+  const two=el('div','two');
+  const fi=el('input'); fi.type='text'; fi.placeholder='First name'; fi.autocomplete='given-name';
+  const li=el('input'); li.type='text'; li.placeholder='Last name'; li.autocomplete='family-name';
+  two.append(fi,li);
+  const btn=el('button','post'); btn.textContent="I'm here"; btn.disabled=true; btn.style.width='100%';
+  const ok=()=>{ btn.disabled = fi.value.trim().length<1 || li.value.trim().length<1; };
+  fi.oninput=ok; li.oninput=ok;
+  const submit=()=>{
+    const f=titleCase(fi.value), l=titleCase(li.value);
+    if(!f||!l) return;
+    const cur=state.attOpen; if(!cur) { toast('Check-in just closed'); render(); return; }
+    store.set(`attendance/${cur.sessionId}/${deviceId}`,{f,l,ts:store.stamp()});
+    safeStore.set('cp_att_'+cur.sessionId,JSON.stringify({f,l}));
+    toast('Checked in'); render();
+  };
+  btn.onclick=submit;
+  li.onkeydown=e=>{ if(e.key==='Enter'&&!btn.disabled) submit(); };
+  grid.append(two,btn);
+  const warn=el('p','hint'); warn.style.textAlign='left';
+  warn.textContent='You can only enter one name, and it locks once submitted.';
+  box.append(head,grid,warn,note);
+}
+
+function renderTeacherAtt(){
+  const box=$('#tAtt'); box.replaceChildren();
+  const open=state.attOpen;
+
+  if(open){
+    const live=el('div','attlive');
+    const e1=el('p','eyebrow'); e1.textContent='Attendance open';
+    const w=el('p','what'); w.textContent=open.label+' · '+prettyDate(open.date);
+    const n=el('b','bignum'); n.textContent=Object.keys(state.attendance[open.sessionId]||{}).length;
+    const lb=el('p','eyebrow'); lb.textContent='checked in';
+    const close=el('button','rowbtn key'); close.textContent='Close check-in';
+    close.style.marginTop='.9rem'; close.onclick=closeAttendance;
+    const pv=el('p','hint'); pv.style.marginTop='.6rem';
+    pv.textContent='Names are never shown on this screen. Download the spreadsheet to see them.';
+    live.append(e1,w,n,lb,close,pv); box.appendChild(live);
+  }
+
+  // classes
+  const cwrap=el('div','form');
+  const ch=el('div','panelhead'); const ce=el('span','eyebrow'); ce.textContent='Classes'; ch.appendChild(ce);
+  cwrap.appendChild(ch);
+
+  const classes=Object.entries(state.classes||{}).map(([id,c])=>({id,...c}))
+    .sort((a,b)=> (a.name||'').localeCompare(b.name||'') || (a.section||'').localeCompare(b.section||''));
+  if(!classes.length){ const e2=el('p','hint'); e2.style.textAlign='left';
+    e2.textContent='No classes yet. Add one below, then open check-in for it.'; cwrap.appendChild(e2); }
+
+  classes.forEach(c=>{
+    const isOpen = open && open.classId===c.id;
+    const row=el('div','classrow'+(isOpen?' on':''));
+    const nm=el('span','nm'); nm.textContent=classLabel(c); row.appendChild(nm);
+
+    const sessCount=Object.values(state.attSessions||{}).filter(s=>s.classId===c.id).length;
+    const meta=el('span','eyebrow');
+    meta.textContent = sessCount? `${sessCount} date${sessCount===1?'':'s'}` : 'no dates yet';
+    row.appendChild(meta);
+
+    if(isOpen){ const b=el('button','rowbtn on'); b.textContent='Open now — close'; b.onclick=closeAttendance; row.appendChild(b); }
+    else { const b=el('button','rowbtn go'); b.textContent='Open check-in';
+      b.onclick=()=>openAttendance(c.id); row.appendChild(b); }
+
+    const dl=el('button','rowbtn'); dl.textContent='Download'; dl.title='Grid spreadsheet: names down, dates across';
+    dl.onclick=()=>exportClassGrid(c.id); row.appendChild(dl);
+
+    const del=el('button','rowbtn'+(state.armed==='cl:'+c.id?' armed':''));
+    del.textContent=state.armed==='cl:'+c.id?'Delete class and its logs?':'Delete';
+    del.onclick=()=>{
+      if(state.armed==='cl:'+c.id){
+        state.armed=null;
+        Object.entries(state.attSessions||{}).forEach(([sid,s])=>{
+          if(s.classId===c.id){ store.remove('attendance/'+sid); store.remove('attSessions/'+sid); } });
+        if(open&&open.classId===c.id) store.remove('attOpen');
+        store.remove('classes/'+c.id); toast('Class removed');
+      } else { state.armed='cl:'+c.id;
+        setTimeout(()=>{ if(state.armed==='cl:'+c.id){state.armed=null;render();} },4000); }
+      render();
+    };
+    row.appendChild(del);
+    cwrap.appendChild(row);
+  });
+
+  const addRow=el('div','formrow');
+  const ni=el('input'); ni.type='text'; ni.placeholder='Class (e.g. BIO-108)'; ni.style.flex='2'; ni.style.minWidth='9rem';
+  ni.value=compose.clsName||''; ni.oninput=()=>compose.clsName=ni.value;
+  const si=el('input'); si.type='text'; si.placeholder='Section (optional)'; si.style.flex='1'; si.style.minWidth='7rem';
+  si.value=compose.clsSec||''; si.oninput=()=>compose.clsSec=si.value;
+  const add=el('button','rowbtn key'); add.textContent='Add class';
+  const doAdd=()=>{ const n=(compose.clsName||'').trim(); if(!n){ toast('Give the class a name'); return; }
+    store.push('classes',{name:n,section:(compose.clsSec||'').trim()});
+    compose.clsName=''; compose.clsSec=''; renderTeacherAtt(); toast('Class added'); };
+  add.onclick=doAdd;
+  si.onkeydown=ni.onkeydown=e=>{ if(e.key==='Enter') doAdd(); };
+  addRow.append(ni,si,add); cwrap.appendChild(addRow);
+  box.appendChild(cwrap);
+
+  // session log
+  const lwrap=el('div','form');
+  const lh=el('div','panelhead'); const le=el('span','eyebrow'); le.textContent='Logged dates'; lh.appendChild(le);
+  const sessAll=Object.entries(state.attSessions||{})
+    .map(([id,s])=>({id,...s,n:Object.keys(state.attendance[id]||{}).length}))
+    .sort((a,b)=> b.date.localeCompare(a.date) || (a.name||'').localeCompare(b.name||''));
+  if(sessAll.length){
+    const wipe=el('button','rowbtn'+(state.armed==='attAll'?' armed':''));
+    wipe.textContent=state.armed==='attAll'?'Erase every log?':'Clear all attendance';
+    wipe.onclick=()=>{ if(state.armed==='attAll'){ state.armed=null;
+        store.remove('attendance'); store.remove('attSessions'); store.remove('attOpen'); toast('Attendance cleared'); }
+      else { state.armed='attAll'; setTimeout(()=>{ if(state.armed==='attAll'){state.armed=null;render();} },4000); }
+      render(); };
+    lh.appendChild(wipe);
+  }
+  lwrap.appendChild(lh);
+
+  if(!sessAll.length){ const e3=el('p','hint'); e3.style.textAlign='left';
+    e3.textContent='Nothing logged yet. Logs stay here by date until you clear them.'; lwrap.appendChild(e3); }
+
+  sessAll.forEach(s=>{
+    const row=el('div','sessrow');
+    const d=el('span','dt'); d.textContent=prettyDate(s.date); row.appendChild(d);
+    const c=el('span','cl'); c.textContent=s.name+(s.section?' · Sec '+s.section:''); row.appendChild(c);
+    const n=el('span','ct'); n.textContent=s.n+' in'; row.appendChild(n);
+    const del=el('button','rowbtn'+(state.armed==='se:'+s.id?' armed':''));
+    del.textContent=state.armed==='se:'+s.id?'Delete this date?':'Delete';
+    del.onclick=()=>{ if(state.armed==='se:'+s.id){ state.armed=null;
+        store.remove('attendance/'+s.id); store.remove('attSessions/'+s.id);
+        if(state.attOpen&&state.attOpen.sessionId===s.id) store.remove('attOpen'); }
+      else { state.armed='se:'+s.id; setTimeout(()=>{ if(state.armed==='se:'+s.id){state.armed=null;render();} },4000); }
+      render(); };
+    row.appendChild(del);
+    lwrap.appendChild(row);
+  });
+  box.appendChild(lwrap);
 }
 
 /* ============================ render: teacher ============================ */
@@ -831,14 +1115,37 @@ function render(){
   const needsMe = !!cur && cur.state==='open' && !myAnswer();
   $('#tabL').classList.toggle('alert',needsMe);
   $('#tSwL').classList.toggle('alert',!!cur&&cur.state==='open');
+  if(cur){
+    const n=Object.values(state.responses||{})
+      .filter(r=>r&&(typeof r.c==='number'||(typeof r.t==='string'&&r.t.length))).length;
+    $('#tallyN').textContent=n;
+    const closed=cur.state!=='open';
+    $('#tallyLbl').textContent = closed?'Answered':(cur.type==='mc'?'Voted':'Answered');
+    let sub='';
+    if(closed) sub='collection closed';
+    else if(state.attOpen){
+      const inRoom=Object.keys(state.attendance[state.attOpen.sessionId]||{}).length;
+      if(inRoom) sub='of '+inRoom+' checked in';
+    }
+    $('#tallySub').textContent=sub;
+    $('#tally').classList.toggle('closed',closed);
+    show('#tally',true);
+  } else show('#tally',false);
+
+  const attNeedsMe = !!state.attOpen && !myCheckIn();
+  $('#tabH').classList.toggle('alert',attNeedsMe);
+  $('#tSwT').classList.toggle('alert',!!state.attOpen);
 
   renderStudentLive();
+  renderStudentAtt();
 
   const boardKind = state.tTab==='q'?'questions':state.tTab==='a'?'answers':null;
   show('#tLive',state.tTab==='live'); show('#tBank',state.tTab==='bank');
+  show('#tAtt',state.tTab==='att');
   show('#tList',!!boardKind); show('#clearAll',!!boardKind);
   if(state.tTab==='live') renderTeacherLive();
   if(state.tTab==='bank') renderBank();
+  if(state.tTab==='att') renderTeacherAtt();
   if(boardKind){
     fill($('#tList'),sorted(state[boardKind],{answeredLast:boardKind==='questions'}),boardKind,teacherCard,
          boardKind==='questions'?'No questions posted yet.':'No answers posted yet.');
@@ -854,7 +1161,7 @@ function goto(view){
   show('#'+view);
   try{ location.hash = view==='landing'?'':view; }catch(e){}
   syncResponses(view==='teacher');
-  if(view==='teacher') drawQR();
+  if(view==='teacher'){ drawQR(); subscribeTeacherAtt(); }
 }
 $('#goStudent').onclick=()=>goto('student');
 $('#goTeacher').onclick=()=>{ goto('gate'); $('#pwd').focus(); };
@@ -867,22 +1174,25 @@ function tryPwd(){ if($('#pwd').value===window.TEACHER_PASSWORD){ $('#pwd').valu
 
 function studentTab(t){
   state.sTab=t;
-  [['#tabL','live'],['#tabQ','q'],['#tabA','a'],['#tabM','m']].forEach(([id,v])=>
+  [['#tabL','live'],['#tabQ','q'],['#tabA','a'],['#tabM','m'],['#tabH','h']].forEach(([id,v])=>
     $(id).setAttribute('aria-selected',String(t===v)));
-  show('#paneL',t==='live'); show('#paneQ',t==='q'); show('#paneA',t==='a'); show('#paneM',t==='m');
+  show('#paneL',t==='live'); show('#paneQ',t==='q'); show('#paneA',t==='a');
+  show('#paneM',t==='m');    show('#paneH',t==='h');
 }
 $('#tabL').onclick=()=>studentTab('live'); $('#tabQ').onclick=()=>studentTab('q');
 $('#tabA').onclick=()=>studentTab('a');   $('#tabM').onclick=()=>studentTab('m');
+$('#tabH').onclick=()=>studentTab('h');
 
-const TTABS=['live','bank','q','a'];
+const TTABS=['live','bank','q','a','att'];
 function syncSwitch(){
-  [['#tSwL','live'],['#tSwB','bank'],['#tSwQ','q'],['#tSwA','a']].forEach(([id,v])=>
+  [['#tSwL','live'],['#tSwB','bank'],['#tSwQ','q'],['#tSwA','a'],['#tSwT','att']].forEach(([id,v])=>
     $(id).setAttribute('aria-selected',String(state.tTab===v)));
   render();
 }
 function teacherTab(t){ state.tTab=t; state.armed=null; syncSwitch(); }
 $('#tSwL').onclick=()=>teacherTab('live'); $('#tSwB').onclick=()=>teacherTab('bank');
 $('#tSwQ').onclick=()=>teacherTab('q');    $('#tSwA').onclick=()=>teacherTab('a');
+$('#tSwT').onclick=()=>teacherTab('att');
 
 document.addEventListener('keydown',e=>{
   if($('#teacher').classList.contains('hidden')) return;
@@ -962,6 +1272,13 @@ document.addEventListener('keydown',e=>{
     catch(err){ console.error(err); store=makeDemoStore(); banner('Could not reach Firebase — running in demo mode.'); } }
   else { store=makeDemoStore(); banner(); }
 
+  store.on('attOpen',v=>{
+    const was=state.attOpen&&state.attOpen.sessionId;
+    state.attOpen=v||null;
+    if(state.attOpen&&state.attOpen.sessionId!==was&&!myCheckIn()
+       &&!$('#student').classList.contains('hidden')) studentTab('h');
+    render();
+  });
   store.on('questions',v=>{ state.questions=v||{}; render(); });
   store.on('answers',  v=>{ state.answers=v||{}; render(); });
   store.on('bank',     v=>{ state.bank=v||{}; render(); });
@@ -982,6 +1299,13 @@ document.addEventListener('keydown',e=>{
   goto(h==='student'?'student':'landing');
   studentTab('live'); render();
 })();
+function subscribeTeacherAtt(){
+  if(state.attSubbed||!store) return;
+  state.attSubbed=true;
+  store.on('classes',     v=>{ state.classes=v||{}; render(); });
+  store.on('attSessions', v=>{ state.attSessions=v||{}; render(); });
+  store.on('attendance',  v=>{ state.attendance=v||{}; render(); });
+}
 function banner(msg){ const b=$('#mode'); if(msg) b.textContent=msg;
   b.classList.remove('hidden'); document.body.classList.add('demo'); }
 </script>
