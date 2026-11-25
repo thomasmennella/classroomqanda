@@ -115,12 +115,19 @@ textarea::placeholder,input::placeholder{color:var(--muted)}
 
 /* result bars */
 .res{display:flex;flex-direction:column;gap:.5rem;padding-bottom:1.5rem}
-.rrow{display:flex;gap:.75rem;align-items:center}
+.rrow{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
 .rrow .ltr{flex:0 0 1.9rem;height:1.9rem;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.85rem}
-.rtrack{flex:1;background:var(--ink2);border-radius:6px;overflow:hidden;min-width:0}
-.rfill{height:2.4rem;background:var(--ink3);display:flex;align-items:center;padding:0 .7rem;border-radius:6px;transition:width .5s cubic-bezier(.4,0,.2,1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rfill.right{background:var(--clear);color:var(--ink)}
+.rname{flex:0 0 auto;width:clamp(7rem,24%,22rem);overflow-wrap:anywhere;line-height:1.25}
+.rname.right{color:var(--clear);font-weight:600}
+.rtrack{flex:1;background:var(--ink2);border-radius:6px;overflow:hidden;min-width:4rem}
+.rfill{height:2.4rem;background:var(--ink3);border-radius:6px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.rfill.right{background:var(--clear)}
 .rfill.mine{outline:2px solid var(--live);outline-offset:-2px}
+@media (max-width:560px){
+  .rname{width:100%;order:2;flex:1 1 100%;padding-left:2.65rem;font-size:.95rem}
+  .rtrack{order:3;flex:1 1 60%}
+  .rrow .rnum{order:4}
+}
 .rnum{font-family:var(--mono);font-weight:600;flex:0 0 3.2rem;text-align:right}
 
 #teacher{min-height:100dvh;display:flex;flex-direction:column}
@@ -215,6 +222,45 @@ textarea::placeholder,input::placeholder{color:var(--muted)}
   font-weight:600;vertical-align:.08em;
 }
 @keyframes freshGlow{0%,100%{box-shadow:0 0 0 0 rgba(245,196,81,0)}50%{box-shadow:0 0 0 3px rgba(245,196,81,.22)}}
+
+/* ---------- projector question view ---------- */
+.qchoices{display:flex;flex-direction:column;gap:.6rem;padding-bottom:.5rem}
+.qchoice{
+  display:flex;gap:1rem;align-items:center;background:var(--ink2);
+  border:1px solid var(--line);border-radius:var(--r);padding:.85rem 1.1rem;
+  font-size:clamp(1.05rem,1.9vw,1.6rem);
+}
+.qchoice .ltr{
+  flex:0 0 2.4rem;height:2.4rem;border-radius:50%;border:2px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:600;
+}
+.qcount{
+  display:flex;align-items:center;justify-content:center;gap:.6rem;
+  padding:1rem 0 2rem;font-family:var(--mono);color:var(--muted);
+  font-size:clamp(1rem,1.8vw,1.4rem);
+}
+.qcount b{color:var(--live);font-size:clamp(1.8rem,3.4vw,2.8rem);font-weight:600;line-height:1}
+.qcount .dot{width:.6rem;height:.6rem;border-radius:50%;background:var(--live);animation:pulse 1.6s infinite}
+.hidden-note{
+  border:1px dashed var(--line);border-radius:var(--r);padding:1.5rem;text-align:center;
+  color:var(--muted);font-size:.95rem;
+}
+
+/* ---------- bank folders ---------- */
+.folderbar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-bottom:.9rem}
+.chip{
+  border:1px solid var(--line);border-radius:99px;padding:.35rem .9rem;
+  font-family:var(--cond);font-weight:600;font-size:.88rem;color:var(--muted);white-space:nowrap;
+}
+.chip:hover{color:var(--paper);border-color:var(--paper)}
+.chip[aria-pressed="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.chip .ct{font-family:var(--mono);font-size:.76rem;opacity:.7;margin-left:.35rem}
+.chip.add{border-style:dashed}
+select{
+  background:var(--ink2);color:var(--paper);border:1px solid var(--line);
+  border-radius:var(--r);padding:.6rem .7rem;font:inherit;
+}
+.tag.fold{color:var(--live);border-color:var(--live)}
 .meter{flex:1;display:flex;flex-direction:column;gap:.5rem;min-width:0}
 .meter .top{display:flex;align-items:baseline;gap:1rem}
 .meter .top .right{margin-left:auto;display:flex;gap:.5rem;align-items:center}
@@ -471,8 +517,10 @@ function makeDemoStore(){
                x2:{text:'Is the shuttle system the same in muscle and liver cells?',ts:now-300000,votes:2,answered:false}},
     answers:{y1:{text:'The inner membrane is impermeable to NADH itself, so the electrons get handed off.',ts:now-200000,votes:4}},
     status:{a:{state:'clear'},b:{state:'clear'},c:{state:'confused'},d:{state:'clear'}},
-    bank:{b1:{type:'mc',text:'Which shuttle delivers cytosolic electrons to Complex I?',choices:['Malate–aspartate','Glycerol-3-phosphate','Citrate','Carnitine'],correct:0,ts:now-86400000},
-          b2:{type:'fr',text:'In one sentence, why does the glycerol-3-phosphate shuttle yield less ATP?',ts:now-80000000}},
+    bank:{b1:{type:'mc',text:'Which shuttle delivers cytosolic electrons to Complex I?',choices:['Malate–aspartate','Glycerol-3-phosphate','Citrate','Carnitine'],correct:0,folder:'f1',ts:now-86400000},
+          b2:{type:'fr',text:'In one sentence, why does the glycerol-3-phosphate shuttle yield less ATP?',folder:'f1',ts:now-80000000},
+          b3:{type:'mc',text:'Where is the proton gradient established?',choices:['Intermembrane space','Matrix','Cytosol'],correct:0,folder:null,ts:now-70000000}},
+    folders:{f1:{name:'Electron transport',ts:now-9e8}},
     current:null, responses:{},
     classes:{c1:{name:'BIO-108',section:'02',ts:now-9e8}},
     attOpen:null, attSessions:{}, attendance:{}
@@ -516,6 +564,7 @@ async function makeFirebaseStore(){
 /* ============================ state ============================ */
 const state={questions:{},answers:{},status:{},bank:{},current:null,responses:{},
   classes:{},attOpen:null,attSessions:{},attendance:{},attSubbed:false,
+  folders:{},bankFolder:'all',showRes:null,
   myStatus:null,sTab:'live',tTab:'live',armed:null,respPath:null,lastRun:null};
 const compose={type:'mc',choices:['',''],correct:null,image:null,editing:null};
 
@@ -591,11 +640,12 @@ function resultBars(cur,mine){
   (cur.choices||[]).forEach((txt,i)=>{
     const row=el('div','rrow');
     const L=el('div','ltr'); L.textContent=LETTERS[i]; row.appendChild(L);
+    const nm=el('div','rname'+(cur.correct===i?' right':'')); nm.textContent=txt; row.appendChild(nm);
     const track=el('div','rtrack'); const fill_=el('div','rfill');
     if(cur.correct===i) fill_.classList.add('right');
     if(mine&&mine.c===i) fill_.classList.add('mine');
-    fill_.style.width = total? Math.max(6,Math.round(t[i]/total*100))+'%' : '6%';
-    fill_.textContent=txt; track.appendChild(fill_); row.appendChild(track);
+    fill_.style.width = total? Math.max(2,Math.round(t[i]/total*100))+'%' : '2%';
+    track.appendChild(fill_); row.appendChild(track);
     const n=el('div','rnum'); n.textContent=t[i]; row.appendChild(n);
     box.appendChild(row);
   });
@@ -889,24 +939,63 @@ function renderTeacherLive(){
     n.innerHTML='<b>No question on screen</b><p>Push one from the question bank, or write one there now.</p>';
     box.appendChild(n); return; }
 
+  const shown = state.showRes===cur.runId;           // results visible on THIS screen
+  const sent  = cur.state==='revealed';               // results pushed to student phones
+  const answered = Object.values(state.responses||{})
+    .filter(r=>r&&(typeof r.c==='number'||(typeof r.t==='string'&&r.t.length))).length;
+
   const head=el('div','panelhead');
   const eb=el('span','eyebrow');
   eb.textContent = cur.type==='mc'?'Multiple choice':'Free response';
   head.appendChild(eb);
   const label=el('span','eyebrow');
-  label.textContent = cur.state==='open'?'Collecting':cur.state==='closed'?'Closed':'On screen';
+  label.textContent = cur.state==='open'?'Collecting':cur.state==='closed'?'Closed':'Sent to phones';
   head.appendChild(label);
 
   const mk=(txt,cls,fn)=>{ const b=el('button','rowbtn'+(cls?' '+cls:'')); b.textContent=txt; b.onclick=fn; return b; };
   if(cur.state==='open') head.appendChild(mk('Stop collecting','',()=>store.update('current',{state:'closed'})));
   if(cur.state==='closed') head.appendChild(mk('Reopen','',()=>store.update('current',{state:'open'})));
-  if(cur.state!=='revealed') head.appendChild(mk('Show students','key',()=>store.update('current',{state:'revealed'})));
-  else head.appendChild(mk('Hide from students','',()=>store.update('current',{state:'closed'})));
-  head.appendChild(mk('Take down','',()=>{ store.remove('responses/'+cur.runId); store.remove('current'); }));
+  head.appendChild(shown
+    ? mk('Hide results','on',()=>{ state.showRes=null; render(); })
+    : mk('Show results','key',()=>{ state.showRes=cur.runId; render(); }));
+  head.appendChild(sent
+    ? mk('Take back from phones','',()=>store.update('current',{state:'closed'}))
+    : mk('Send to phones','',()=>store.update('current',{state:'revealed'})));
+  head.appendChild(mk('Take down','',()=>{
+    store.remove('responses/'+cur.runId); store.remove('current'); state.showRes=null; }));
   box.appendChild(head);
 
   const panel=el('div','livebox'); panel.appendChild(stem(cur)); box.appendChild(panel);
 
+  // --- question view: nothing that could sway a vote ---
+  if(!shown){
+    if(cur.type==='mc'){
+      const wrap=el('div','qchoices');
+      (cur.choices||[]).forEach((txt,i)=>{
+        const row=el('div','qchoice');
+        const L=el('div','ltr'); L.textContent=LETTERS[i];
+        const s=el('span'); s.textContent=txt;
+        row.append(L,s); wrap.appendChild(row);
+      });
+      box.appendChild(wrap);
+    }
+    const c=el('div','qcount');
+    if(cur.state==='open'){ const d=el('span','dot'); c.appendChild(d); }
+    const n=el('b'); n.textContent=answered; c.appendChild(n);
+    const w=el('span'); w.textContent = cur.state==='open'
+      ? (cur.type==='mc'?'answered so far':'responses in')
+      : 'answered — collection closed';
+    c.appendChild(w);
+    box.appendChild(c);
+    if(cur.type==='fr'){
+      const note=el('div','hidden-note');
+      note.textContent='Answers are hidden on this screen. Use Show results to read and screen them before sending to phones.';
+      box.appendChild(note);
+    }
+    return;
+  }
+
+  // --- results view ---
   if(cur.type==='mc'){ box.appendChild(resultBars(cur,null)); return; }
 
   const items=Object.entries(state.responses||{}).filter(([,r])=>r&&r.t).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
@@ -932,7 +1021,8 @@ function pushQuestion(q,id){
   store.set('current',{runId,bankId:id||null,type:q.type,text:q.text,
     choices:q.choices||null,correct:(typeof q.correct==='number'?q.correct:null),
     image:q.image||null,state:'open',startedAt:store.stamp()});
-  state.tTab='live'; syncSwitch(); toast('Question is live');
+  state.showRes=null;
+  state.tTab='live'; syncSwitch(); toast('Question is live — results hidden');
 }
 
 function kb(n){ return n<1024 ? n+' B' : n<1024*1024 ? (n/1024).toFixed(0)+' KB' : (n/1048576).toFixed(1)+' MB'; }
@@ -1028,6 +1118,30 @@ function renderBank(){
     form.appendChild(note);
   }
 
+  const folders=Object.entries(state.folders||{}).map(([id,f])=>({id,...f}))
+    .sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+
+  const folderRow=el('div','formrow');
+  const flab=el('span','eyebrow'); flab.textContent='Folder';
+  const fsel=el('select');
+  const o0=el('option'); o0.value=''; o0.textContent='— Unfiled —'; fsel.appendChild(o0);
+  folders.forEach(f=>{ const o=el('option'); o.value=f.id; o.textContent=f.name; fsel.appendChild(o); });
+  fsel.value = (compose.folder && state.folders[compose.folder]) ? compose.folder : '';
+  fsel.onchange=()=>{ compose.folder=fsel.value; };
+  const fnew=el('button','rowbtn'); fnew.textContent='+ New folder';
+  fnew.onclick=()=>{
+    const n=prompt('Folder name (e.g. Exam 2, Photosynthesis, Warm-ups)');
+    if(n===null) return;
+    const name=n.trim(); if(!name) return;
+    const dup=folders.find(f=>(f.name||'').toLowerCase()===name.toLowerCase());
+    if(dup){ compose.folder=dup.id; toast('That folder already exists'); renderBank(); return; }
+    const id=store.push('folders',{name});
+    if(id) compose.folder=id;
+    renderBank(); toast('Folder added');
+  };
+  folderRow.append(flab,fsel,fnew);
+  form.appendChild(folderRow);
+
   const frow=el('div','formrow');
   const lab=el('label','file'); lab.textContent=compose.image?'Replace image':'Add an image';
   const fi=el('input'); fi.type='file'; fi.accept='image/*';
@@ -1043,7 +1157,7 @@ function renderBank(){
   const acts=el('div','formrow');
   const payload=()=>{
     const text=(compose.text||'').trim(); if(text.length<3){ toast('Add some question text'); return null; }
-    const o={type:compose.type,text};
+    const o={type:compose.type,text,folder:compose.folder||null};
     if(compose.type==='mc'){
       const ch=compose.choices.map(c=>c.trim()).filter(Boolean);
       if(ch.length<2){ toast('Needs at least two choices'); return null; }
@@ -1052,17 +1166,20 @@ function renderBank(){
     if(compose.image) o.image=compose.image;
     return o;
   };
-  const reset=()=>{ compose.text=''; compose.choices=['','']; compose.correct=null; compose.image=null; compose.editing=null; };
+  const reset=()=>{ compose.text=''; compose.choices=['','']; compose.correct=null;
+    compose.image=null; compose.editing=null; };
 
   const save=el('button','rowbtn key'); save.textContent=compose.editing?'Save changes':'Save to bank';
+  const asUpdate=o=>({...o,choices:o.choices||null,correct:o.correct??null,
+    image:o.image||null,folder:o.folder||null});
   save.onclick=()=>{ const o=payload(); if(!o) return;
-    if(compose.editing) store.update('bank/'+compose.editing,{...o,choices:o.choices||null,correct:o.correct??null,image:o.image||null});
+    if(compose.editing) store.update('bank/'+compose.editing,asUpdate(o));
     else store.push('bank',o);
     reset(); renderBank(); toast('Saved'); };
   const pushNow=el('button','rowbtn go'); pushNow.textContent='Push to class now';
   pushNow.onclick=()=>{ const o=payload(); if(!o) return;
     const id = compose.editing || store.push('bank',o);
-    if(compose.editing) store.update('bank/'+compose.editing,{...o,choices:o.choices||null,correct:o.correct??null,image:o.image||null});
+    if(compose.editing) store.update('bank/'+compose.editing,asUpdate(o));
     pushQuestion(o,id); reset(); renderBank(); };
   acts.append(save,pushNow);
   if(compose.editing){ const c=el('button','rowbtn'); c.textContent='Cancel edit';
@@ -1070,9 +1187,63 @@ function renderBank(){
   form.appendChild(acts);
   box.appendChild(form);
 
-  const items=Object.entries(state.bank||{}).map(([id,v])=>({id,...v})).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const all=Object.entries(state.bank||{}).map(([id,v])=>({id,...v})).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const validF=id=>id&&state.folders[id];
+  const countIn=f=> f==='all' ? all.length
+    : f==='none' ? all.filter(q=>!validF(q.folder)).length
+    : all.filter(q=>q.folder===f).length;
+
+  if(!validF(state.bankFolder) && state.bankFolder!=='all' && state.bankFolder!=='none')
+    state.bankFolder='all';
+
+  const bar=el('div','folderbar');
+  const chip=(id,label,n,extra)=>{
+    const c=el('button','chip'+(extra?' '+extra:''));
+    c.setAttribute('aria-pressed',String(state.bankFolder===id));
+    c.textContent=label;
+    if(n!==null){ const s=el('span','ct'); s.textContent=n; c.appendChild(s); }
+    c.onclick=()=>{ state.bankFolder=id; renderBank(); };
+    return c;
+  };
+  bar.appendChild(chip('all','All',all.length));
+  folders.forEach(f=>{
+    const c=chip(f.id,f.name,countIn(f.id));
+    c.oncontextmenu=e=>{ e.preventDefault();
+      const n=prompt('Rename folder',f.name); if(n===null) return;
+      const name=n.trim(); if(name) { store.update('folders/'+f.id,{name}); renderBank(); } };
+    c.title='Right-click to rename';
+    bar.appendChild(c);
+  });
+  if(countIn('none')) bar.appendChild(chip('none','Unfiled',countIn('none')));
+
+  if(validF(state.bankFolder)){
+    const cur=state.folders[state.bankFolder];
+    const delF=el('button','rowbtn'+(state.armed==='fd:'+state.bankFolder?' armed':''));
+    delF.textContent=state.armed==='fd:'+state.bankFolder
+      ? `Delete "${cur.name}"? Questions stay, unfiled.` : 'Delete folder';
+    delF.onclick=()=>{
+      const fid=state.bankFolder;
+      if(state.armed==='fd:'+fid){
+        state.armed=null;
+        all.filter(q=>q.folder===fid).forEach(q=>store.update('bank/'+q.id,{folder:null}));
+        store.remove('folders/'+fid);
+        state.bankFolder='all'; toast('Folder deleted — questions kept');
+      } else { state.armed='fd:'+fid;
+        setTimeout(()=>{ if(state.armed==='fd:'+fid){state.armed=null;renderBank();} },4000); }
+      renderBank();
+    };
+    bar.appendChild(delF);
+  }
+  box.appendChild(bar);
+
+  const items = state.bankFolder==='all' ? all
+    : state.bankFolder==='none' ? all.filter(q=>!validF(q.folder))
+    : all.filter(q=>q.folder===state.bankFolder);
+
   const list=el('div','list');
-  if(!items.length) list.appendChild(emptyBox('Nothing saved yet. Questions you save show up here, ready to push.'));
+  if(!items.length) list.appendChild(emptyBox(
+    all.length ? 'Nothing in this folder yet.'
+               : 'Nothing saved yet. Questions you save show up here, ready to push.'));
   items.forEach(q=>{
     const row=el('div','bankrow');
     const body=el('div','body');
@@ -1081,12 +1252,16 @@ function renderBank(){
     body.append(t,p);
     if(q.image){ const i=el('span','tag'); i.textContent='image · '+kb(sizeOf(q.image));
       i.style.marginLeft='.4rem'; body.insertBefore(i,p); }
+    if(validF(q.folder) && state.bankFolder==='all'){
+      const fg=el('span','tag fold'); fg.textContent=state.folders[q.folder].name;
+      fg.style.marginLeft='.4rem'; body.insertBefore(fg,p); }
     const acts2=el('div','acts');
     const go=el('button','rowbtn go'); go.textContent='Push'; go.onclick=()=>pushQuestion(q,q.id);
     const ed=el('button','rowbtn'); ed.textContent='Edit';
     ed.onclick=()=>{ compose.type=q.type; compose.text=q.text;
       compose.choices=q.choices?[...q.choices]:['','']; compose.correct=(typeof q.correct==='number'?q.correct:null);
-      compose.image=q.image||null; compose.editing=q.id; renderBank(); window.scrollTo({top:0,behavior:'smooth'}); };
+      compose.image=q.image||null; compose.folder=q.folder||''; compose.editing=q.id;
+      renderBank(); window.scrollTo({top:0,behavior:'smooth'}); };
     const del=el('button','rowbtn'+(state.armed==='bk:'+q.id?' armed':''));
     del.textContent=state.armed==='bk:'+q.id?'Delete?':'Delete';
     del.onclick=()=>{ if(state.armed==='bk:'+q.id){ state.armed=null; store.remove('bank/'+q.id); }
@@ -1309,6 +1484,7 @@ document.addEventListener('keydown',e=>{
   store.on('questions',v=>{ state.questions=v||{}; render(); });
   store.on('answers',  v=>{ state.answers=v||{}; render(); });
   store.on('bank',     v=>{ state.bank=v||{}; render(); });
+  store.on('folders',  v=>{ state.folders=v||{}; render(); });
   store.on('status',   v=>{ state.status=v||{};
     const mine=state.status[deviceId]; state.myStatus=mine?mine.state:(live?null:state.myStatus); render(); });
   store.on('current',  v=>{
@@ -1316,7 +1492,7 @@ document.addEventListener('keydown',e=>{
     const onTeacher=!$('#teacher').classList.contains('hidden');
     syncResponses(onTeacher);
     if(state.current && state.current.runId!==state.lastRun){
-      state.lastRun=state.current.runId;
+      state.lastRun=state.current.runId; state.showRes=null;
       if(!onTeacher && !$('#student').classList.contains('hidden')) studentTab('live');
     }
     render();
