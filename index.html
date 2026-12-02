@@ -261,6 +261,19 @@ select{
   border-radius:var(--r);padding:.6rem .7rem;font:inherit;
 }
 .tag.fold{color:var(--live);border-color:var(--live)}
+
+/* ---------- image-only push ---------- */
+.qimg.big{max-height:min(74vh,900px);width:100%;object-fit:contain}
+#teacher .qimg.big{max-height:max(240px,calc(100vh - 385px))}
+.imgcap{
+  font-size:clamp(1.05rem,2vw,1.6rem);text-align:center;margin:.9rem 0 0;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+#teacher .imgcap{font-size:clamp(1.2rem,2.3vw,2rem)}
+.imgnote{
+  color:var(--muted);font-size:.85rem;text-align:center;margin:1.1rem 0 2rem;
+  border-top:1px solid var(--line);padding-top:1rem;
+}
 .meter{flex:1;display:flex;flex-direction:column;gap:.5rem;min-width:0}
 .meter .top{display:flex;align-items:baseline;gap:1rem}
 .meter .top .right{margin-left:auto;display:flex;gap:.5rem;align-items:center}
@@ -659,6 +672,15 @@ function renderStudentLive(){
   const box=$('#sLive'); box.replaceChildren();
   const cur=state.current;
   if(!cur){ const n=el('div','notice'); n.innerHTML='<b>Nothing up right now</b><p>When a question goes up it will appear here. Meanwhile you can ask one on the Ask tab.</p>'; box.appendChild(n); return; }
+  if(cur.type==='img'){
+    if(cur.image){ const im=el('img','qimg big'); im.src=cur.image; im.alt=cur.text||'Displayed image'; box.appendChild(im); }
+    if(cur.text){ const c=el('p','imgcap'); c.textContent=cur.text; box.appendChild(c); }
+    const n=el('p','imgnote');
+    n.textContent='Nothing to answer here. Pinch to zoom. If you have a question about this, post it on the Ask tab.';
+    box.appendChild(n);
+    return;
+  }
+
   const mine=myAnswer();
   box.appendChild(stem(cur));
 
@@ -939,6 +961,22 @@ function renderTeacherLive(){
     n.innerHTML='<b>No question on screen</b><p>Push one from the question bank, or write one there now.</p>';
     box.appendChild(n); return; }
 
+  // --- image-only push: nothing to collect, nothing to reveal ---
+  if(cur.type==='img'){
+    const h=el('div','panelhead');
+    const e1=el('span','eyebrow'); e1.textContent='Image on screen'; h.appendChild(e1);
+    const e2=el('span','eyebrow'); e2.textContent='showing on every phone'; h.appendChild(e2);
+    const down=el('button','rowbtn'); down.textContent='Take down';
+    down.onclick=()=>{ store.remove('current'); state.showRes=null; };
+    h.appendChild(down);
+    box.appendChild(h);
+    const panel=el('div','livebox');
+    if(cur.image){ const im=el('img','qimg big'); im.src=cur.image; im.alt=cur.text||'Displayed image'; panel.appendChild(im); }
+    if(cur.text){ const c=el('p','imgcap'); c.textContent=cur.text; panel.appendChild(c); }
+    box.appendChild(panel);
+    return;
+  }
+
   const shown = state.showRes===cur.runId;           // results visible on THIS screen
   const sent  = cur.state==='revealed';               // results pushed to student phones
   const answered = Object.values(state.responses||{})
@@ -1022,7 +1060,8 @@ function pushQuestion(q,id){
     choices:q.choices||null,correct:(typeof q.correct==='number'?q.correct:null),
     image:q.image||null,state:'open',startedAt:store.stamp()});
   state.showRes=null;
-  state.tTab='live'; syncSwitch(); toast('Question is live — results hidden');
+  state.tTab='live'; syncSwitch();
+  toast(q.type==='img' ? 'Image is on screen' : 'Question is live — results hidden');
 }
 
 function kb(n){ return n<1024 ? n+' B' : n<1024*1024 ? (n/1024).toFixed(0)+' KB' : (n/1048576).toFixed(1)+' MB'; }
@@ -1080,13 +1119,15 @@ function renderBank(){
 
   const form=el('div','form');
   const seg=el('div','seg2');
-  [['mc','Multiple choice'],['fr','Free response']].forEach(([v,label])=>{
+  [['mc','Multiple choice'],['fr','Free response'],['img','Image only']].forEach(([v,label])=>{
     const b=el('button'); b.textContent=label; b.setAttribute('aria-pressed',String(compose.type===v));
     b.onclick=()=>{ compose.type=v; renderBank(); }; seg.appendChild(b);
   });
   form.appendChild(seg);
 
-  const ta=el('textarea'); ta.id='cText'; ta.maxLength=500; ta.placeholder='Question text';
+  const ta=el('textarea'); ta.id='cText'; ta.maxLength=500;
+  ta.placeholder = compose.type==='img' ? 'Caption (optional)' : 'Question text';
+  if(compose.type==='img') ta.style.minHeight='3.2rem';
   ta.value=compose.text||''; ta.oninput=()=>compose.text=ta.value; form.appendChild(ta);
 
   if(compose.type==='mc'){
@@ -1142,8 +1183,15 @@ function renderBank(){
   folderRow.append(flab,fsel,fnew);
   form.appendChild(folderRow);
 
+  if(compose.type==='img'){
+    const note=el('p','hint'); note.style.textAlign='left';
+    note.textContent='Pushes a picture to every phone and the projector. Nothing to tap, nothing collected — students can still post on the Ask tab.';
+    form.appendChild(note);
+  }
+
   const frow=el('div','formrow');
-  const lab=el('label','file'); lab.textContent=compose.image?'Replace image':'Add an image';
+  const lab=el('label','file');
+  lab.textContent = compose.image ? 'Replace image' : (compose.type==='img'?'Choose the image':'Add an image');
   const fi=el('input'); fi.type='file'; fi.accept='image/*';
   fi.onchange=async()=>{ const f=fi.files[0]; if(!f) return;
     try{ compose.image=await compressImage(f); renderBank(); toast('Image added'); }
@@ -1156,7 +1204,12 @@ function renderBank(){
 
   const acts=el('div','formrow');
   const payload=()=>{
-    const text=(compose.text||'').trim(); if(text.length<3){ toast('Add some question text'); return null; }
+    const text=(compose.text||'').trim();
+    if(compose.type==='img'){
+      if(!compose.image){ toast('Choose an image first'); return null; }
+      return {type:'img',text,folder:compose.folder||null,image:compose.image};
+    }
+    if(text.length<3){ toast('Add some question text'); return null; }
     const o={type:compose.type,text,folder:compose.folder||null};
     if(compose.type==='mc'){
       const ch=compose.choices.map(c=>c.trim()).filter(Boolean);
@@ -1247,8 +1300,10 @@ function renderBank(){
   items.forEach(q=>{
     const row=el('div','bankrow');
     const body=el('div','body');
-    const t=el('span','tag'); t.textContent=q.type==='mc'?`MC · ${(q.choices||[]).length} choices`:'Free response';
-    const p=el('p'); p.textContent=q.text;
+    const t=el('span','tag');
+    t.textContent = q.type==='mc' ? `MC · ${(q.choices||[]).length} choices`
+                  : q.type==='img' ? 'Image only' : 'Free response';
+    const p=el('p'); p.textContent = q.text || (q.type==='img'?'(no caption)':'');
     body.append(t,p);
     if(q.image){ const i=el('span','tag'); i.textContent='image · '+kb(sizeOf(q.image));
       i.style.marginLeft='.4rem'; body.insertBefore(i,p); }
@@ -1301,10 +1356,10 @@ function render(){
   $('#segConfused').classList.toggle('idle',tot===0);
 
   const cur=state.current;
-  const needsMe = !!cur && cur.state==='open' && !myAnswer();
+  const needsMe = !!cur && cur.type!=='img' && cur.state==='open' && !myAnswer();
   $('#tabL').classList.toggle('alert',needsMe);
   $('#tSwL').classList.toggle('alert',!!cur&&cur.state==='open');
-  if(cur){
+  if(cur && cur.type!=='img'){
     const n=Object.values(state.responses||{})
       .filter(r=>r&&(typeof r.c==='number'||(typeof r.t==='string'&&r.t.length))).length;
     $('#tallyN').textContent=n;
