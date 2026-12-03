@@ -274,6 +274,33 @@ select{
   color:var(--muted);font-size:.85rem;text-align:center;margin:1.1rem 0 2rem;
   border-top:1px solid var(--line);padding-top:1rem;
 }
+
+/* ---------- participation lock ---------- */
+#paneLocked{min-height:100dvh;align-items:center;justify-content:center;padding:1.5rem}
+.lockcard{
+  border:2px solid var(--line);border-radius:14px;background:var(--ink2);
+  padding:2.5rem 1.5rem;text-align:center;max-width:26rem;
+}
+.lockcard .ic{
+  width:3.4rem;height:3.4rem;border-radius:50%;border:2px solid var(--muted);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;
+  font-size:1.5rem;color:var(--muted);
+}
+.lockcard b{display:block;font-family:var(--cond);font-size:1.7rem;line-height:1.15;margin-bottom:.5rem}
+.lockcard p{margin:0;color:var(--muted);font-size:.95rem}
+#lockStrip{
+  background:var(--confused);color:#2A0A06;font-family:var(--cond);font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;text-align:center;
+  padding:.4rem;font-size:.82rem;
+}
+.lockbtn{
+  border:2px solid var(--clear);color:var(--clear);border-radius:var(--r);
+  padding:.45rem 1rem;font-family:var(--cond);font-weight:700;font-size:.92rem;white-space:nowrap;
+}
+.lockbtn:hover{background:rgba(63,217,141,.14)}
+.lockbtn.off{border-color:var(--confused);background:var(--confused);color:#2A0A06}
+.lockbtn.off:hover{filter:brightness(1.08)}
+.lockbtn.arm{border-color:var(--raise);background:var(--raise);color:var(--ink)}
 .meter{flex:1;display:flex;flex-direction:column;gap:.5rem;min-width:0}
 .meter .top{display:flex;align-items:baseline;gap:1rem}
 .meter .top .right{margin-left:auto;display:flex;gap:.5rem;align-items:center}
@@ -401,6 +428,14 @@ body.demo{padding-top:1.5rem}
   </div>
 
   <div class="wrap pane hidden" id="paneH"><div id="sAtt"></div></div>
+
+  <div class="pane hidden" id="paneLocked">
+    <div class="lockcard">
+      <div class="ic">✕</div>
+      <b>Class Pulse is off</b>
+      <p>Your instructor has turned participation off. Nothing can be posted or viewed right now. This page will come back on its own when it reopens.</p>
+    </div>
+  </div>
 </section>
 
 <!-- GATE -->
@@ -416,6 +451,7 @@ body.demo{padding-top:1.5rem}
 
 <!-- TEACHER -->
 <section id="teacher" class="hidden">
+  <div id="lockStrip" class="hidden">Participation locked — students cannot post or read anything</div>
   <header class="banner">
     <div class="qr-slot pending" id="qr">QR code appears here once this page is on a real URL</div>
     <div class="meter">
@@ -447,6 +483,7 @@ body.demo{padding-top:1.5rem}
     <button role="tab" id="tSwT" aria-selected="false">Attendance</button>
     <span class="spacer"></span>
     <button class="rowbtn hidden" id="clearAll">Clear all</button>
+    <button class="lockbtn" id="lockToggle">● Live</button>
     <button class="rowbtn" id="tExit">Exit</button>
   </nav>
 
@@ -534,7 +571,7 @@ function makeDemoStore(){
           b2:{type:'fr',text:'In one sentence, why does the glycerol-3-phosphate shuttle yield less ATP?',folder:'f1',ts:now-80000000},
           b3:{type:'mc',text:'Where is the proton gradient established?',choices:['Intermembrane space','Matrix','Cytosol'],correct:0,folder:null,ts:now-70000000}},
     folders:{f1:{name:'Electron transport',ts:now-9e8}},
-    current:null, responses:{},
+    current:null, responses:{}, locked:false,
     classes:{c1:{name:'BIO-108',section:'02',ts:now-9e8}},
     attOpen:null, attSessions:{}, attendance:{}
   };
@@ -577,7 +614,7 @@ async function makeFirebaseStore(){
 /* ============================ state ============================ */
 const state={questions:{},answers:{},status:{},bank:{},current:null,responses:{},
   classes:{},attOpen:null,attSessions:{},attendance:{},attSubbed:false,
-  folders:{},bankFolder:'all',showRes:null,
+  folders:{},bankFolder:'all',showRes:null,locked:false,
   myStatus:null,sTab:'live',tTab:'live',armed:null,respPath:null,lastRun:null};
 const compose={type:'mc',choices:['',''],correct:null,image:null,editing:null};
 
@@ -611,7 +648,8 @@ function studentCard(item,kind){
   const btn=el('button','vote'+(seen[key].has(item.id)?' voted':''));
   btn.innerHTML=`<b class="n">${item.votes||0}</b><span class="lbl">${kind==='questions'?'ask':'agree'}</span>`;
   btn.disabled=seen[key].has(item.id)||!!item.answered;
-  btn.onclick=()=>{ store.bump(`${kind}/${item.id}/votes`); remember(key,item.id); render(); };
+  btn.onclick=()=>{ if(state.locked){ render(); return; }
+    store.bump(`${kind}/${item.id}/votes`); remember(key,item.id); render(); };
   const body=el('div','body'); const p=el('p','text'); p.textContent=item.text; body.appendChild(p);
   const meta=el('div','meta'); meta.append(document.createTextNode(ago(item.ts)));
   if(seen[kind==='questions'?'mineQ':'mineA'].has(item.id)){ const t=el('span','tag mine'); t.textContent='yours'; meta.appendChild(t); }
@@ -692,7 +730,8 @@ function renderStudentLive(){
       const L=el('div','ltr'); L.textContent=LETTERS[i];
       const s=el('span'); s.textContent=txt; b.append(L,s);
       b.disabled = !!mine || cur.state!=='open';
-      b.onclick=()=>{ store.set(`responses/${cur.runId}/${deviceId}`,{c:i,ts:store.stamp()});
+      b.onclick=()=>{ if(state.locked){ render(); return; }
+        store.set(`responses/${cur.runId}/${deviceId}`,{c:i,ts:store.stamp()});
         safeStore.set(myAnswerKey(cur.runId),JSON.stringify({c:i})); toast('Locked in — '+LETTERS[i]); render(); };
       wrap.appendChild(b);
     });
@@ -722,6 +761,7 @@ function renderStudentLive(){
   const btn=el('button','post'); btn.textContent='Submit answer'; btn.disabled=true;
   ta.oninput=()=>{ cnt.textContent=`${ta.value.length} / 400`; btn.disabled=ta.value.trim().length<2; };
   btn.onclick=()=>{ const t=ta.value.trim(); if(t.length<2) return;
+    if(state.locked){ toast('Participation is turned off'); render(); return; }
     store.set(`responses/${cur.runId}/${deviceId}`,{t,ts:store.stamp()});
     safeStore.set(myAnswerKey(cur.runId),JSON.stringify({t})); toast('Answer submitted'); render(); };
   row.append(cnt,btn);
@@ -828,6 +868,7 @@ function renderStudentAtt(){
     const f=titleCase(fi.value), l=titleCase(li.value);
     if(!f||!l) return;
     const cur=state.attOpen; if(!cur) { toast('Check-in just closed'); render(); return; }
+    if(state.locked){ toast('Participation is turned off'); render(); return; }
     store.set(`attendance/${cur.sessionId}/${deviceId}`,{f,l,ts:store.stamp()});
     safeStore.set('cp_att_'+cur.sessionId,JSON.stringify({f,l}));
     toast('Checked in'); render();
@@ -1339,10 +1380,12 @@ function renderBank(){
 /* ============================ render ============================ */
 let bankDirty=true;
 function render(){
-  fill($('#sQList'),sorted(state.questions,{answeredLast:true}),'questions',studentCard,
-       'No questions yet. Post the first one — no one sees who asked.');
-  fill($('#sAList'),sorted(state.answers),'answers',studentCard,
-       'Nothing here yet. When a question is posed out loud, type your answer below.');
+  if(state.locked!==true){
+    fill($('#sQList'),sorted(state.questions,{answeredLast:true}),'questions',studentCard,
+         'No questions yet. Post the first one — no one sees who asked.');
+    fill($('#sAList'),sorted(state.answers),'answers',studentCard,
+         'Nothing here yet. When a question is posed out loud, type your answer below.');
+  }
   document.querySelectorAll('.meter-pick button').forEach(b=>
     b.setAttribute('aria-pressed',String(state.myStatus===b.dataset.state)));
 
@@ -1393,8 +1436,31 @@ function render(){
     else btn.removeAttribute('data-new');
   });
 
-  renderStudentLive();
-  renderStudentAtt();
+  // participation lock — students see nothing and can post nothing
+  const locked=state.locked===true;
+  $('#student').querySelector('.tabs').classList.toggle('hidden',locked);
+  show('#paneLocked',locked);
+  if(locked){
+    ['#paneL','#paneQ','#paneA','#paneM','#paneH'].forEach(id=>show(id,false));
+  } else {
+    show('#paneLocked',false);
+    studentTab(state.sTab);
+  }
+  const lk=$('#lockToggle');
+  lk.className = 'lockbtn' + (locked?' off':'') + (state.armed==='unlock'?' arm':'');
+  lk.textContent = locked
+    ? (state.armed==='unlock' ? 'Turn back on?' : '■ Locked')
+    : '● Live';
+  lk.title = locked ? 'Students are blocked. Click to reopen.' : 'Click to block all student posting and reading.';
+  show('#lockStrip',locked);
+
+  if(locked){
+    // strip student content out of the DOM entirely, not just out of sight
+    ['#sQList','#sAList','#sLive','#sAtt'].forEach(id=>$(id).replaceChildren());
+  } else {
+    renderStudentLive();
+    renderStudentAtt();
+  }
 
   const boardKind = state.tTab==='q'?'questions':state.tTab==='a'?'answers':null;
   show('#tLive',state.tTab==='live'); show('#tBank',state.tTab==='bank');
@@ -1468,6 +1534,7 @@ function wireComposer(taId,btnId,countId,kind,mineKey,label){
   const sync=()=>{ cnt.textContent=`${ta.value.length} / 280`; btn.disabled=ta.value.trim().length<2||cooling; };
   ta.oninput=sync; ta.onkeydown=e=>{ if((e.metaKey||e.ctrlKey)&&e.key==='Enter') btn.click(); };
   btn.onclick=()=>{ const text=ta.value.trim(); if(text.length<2) return;
+    if(state.locked){ toast('Participation is turned off'); render(); return; }
     const id=store.push(kind,{text,votes:0,answered:false}); if(id) remember(mineKey,id);
     ta.value=''; sync(); toast(label+' posted');
     cooling=true; btn.disabled=true; setTimeout(()=>{cooling=false;sync();},2500); };
@@ -1477,7 +1544,8 @@ wireComposer('#qText','#qPost','#qCount','questions','mineQ','Question');
 wireComposer('#aText','#aPost','#aCount','answers','mineA','Answer');
 
 document.querySelectorAll('.meter-pick button').forEach(b=>{
-  b.onclick=()=>{ const s=b.dataset.state;
+  b.onclick=()=>{ if(state.locked){ render(); return; }
+    const s=b.dataset.state;
     state.myStatus = state.myStatus===s?null:s;
     if(state.myStatus){ store.set('status/'+deviceId,{state:state.myStatus,ts:store.stamp()}); store.onDisconnectRemove('status/'+deviceId); }
     else store.remove('status/'+deviceId);
@@ -1489,6 +1557,19 @@ $('#clearAll').onclick=()=>{
   else { state.armed='clearAll'; setTimeout(()=>{ if(state.armed==='clearAll'){state.armed=null;render();} },4000); }
   render(); };
 $('#resetMeter').onclick=()=>{ store.remove('status'); state.myStatus=null; toast('Meter reset'); };
+
+$('#lockToggle').onclick=()=>{
+  if(!state.locked){                                   // locking is immediate
+    store.set('locked',true); state.armed=null;
+    toast('Locked — students are blocked');
+  } else if(state.armed==='unlock'){                   // unlocking takes two clicks
+    state.armed=null; store.set('locked',false); toast('Class Pulse is live again');
+  } else {
+    state.armed='unlock';
+    setTimeout(()=>{ if(state.armed==='unlock'){ state.armed=null; render(); } },4000);
+  }
+  render();
+};
 
 /* ============================ QR ============================ */
 let qrDrawn=false, qrBigDrawn=false, qrUrl='';
@@ -1536,6 +1617,7 @@ document.addEventListener('keydown',e=>{
        &&!$('#student').classList.contains('hidden')) studentTab('h');
     render();
   });
+  store.on('locked',   v=>{ state.locked=(v===true); render(); });
   store.on('questions',v=>{ state.questions=v||{}; render(); });
   store.on('answers',  v=>{ state.answers=v||{}; render(); });
   store.on('bank',     v=>{ state.bank=v||{}; render(); });
