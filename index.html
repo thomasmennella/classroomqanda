@@ -20,6 +20,8 @@ window.FIREBASE_CONFIG = {
   appId: "1:1049208098364:web:e9e92548da30aaca3cfd39"
 };
 window.TEACHER_PASSWORD = "AndyMoog";
+// Shown large in the teacher banner so students can type it instead of scanning.
+window.SITE_URL = "thomasmennella.github.io/classroomqanda";
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
@@ -304,6 +306,13 @@ select{
 .meter{flex:1;display:flex;flex-direction:column;gap:.5rem;min-width:0}
 .meter .top{display:flex;align-items:baseline;gap:1rem}
 .meter .top .right{margin-left:auto;display:flex;gap:.5rem;align-items:center}
+.joinurl{
+  font-family:var(--mono);font-weight:600;color:var(--raise);
+  font-size:clamp(.95rem,2vw,1.9rem);line-height:1.4;align-self:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+  letter-spacing:-.01em;
+}
+@media (max-width:900px){ .joinurl{font-size:.9rem} }
 .bar{flex:1;display:flex;gap:4px;min-height:64px}
 .seg{border-radius:8px;display:flex;align-items:center;justify-content:center;gap:.6rem;min-width:6.5rem;transition:flex-grow .45s cubic-bezier(.4,0,.2,1);font-family:var(--mono);font-weight:600;color:var(--ink);font-size:clamp(1.6rem,3.6vw,2.9rem);line-height:1;padding:0 .75rem}
 .seg span{font-family:var(--cond);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;opacity:.72}
@@ -458,6 +467,7 @@ body.demo{padding-top:1.5rem}
       <div class="top">
         <span class="eyebrow">Confusion meter</span>
         <span class="eyebrow" id="respTotal"></span>
+        <span class="joinurl" id="joinUrl"></span>
         <span class="right">
           <button class="ghost" id="resetMeter">Reset meter</button>
           <button class="ghost" id="fs">Full screen</button>
@@ -1573,6 +1583,10 @@ $('#lockToggle').onclick=()=>{
 
 /* ============================ QR ============================ */
 let qrDrawn=false, qrBigDrawn=false, qrUrl='';
+(function showJoinUrl(){
+  const u=(window.SITE_URL||'').replace(/^https?:\/\//,'').replace(/\/$/,'');
+  if(u) $('#joinUrl').textContent=u;
+})();
 function drawQR(){
   if(qrDrawn) return;
   const slot=$('#qr');
