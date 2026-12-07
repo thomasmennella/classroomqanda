@@ -133,7 +133,7 @@ textarea::placeholder,input::placeholder{color:var(--muted)}
 .rnum{font-family:var(--mono);font-weight:600;flex:0 0 3.2rem;text-align:right}
 
 #teacher{min-height:100dvh;display:flex;flex-direction:column}
-.banner{display:flex;gap:1.25rem;align-items:stretch;padding:.9rem 1.25rem;border-bottom:1px solid var(--line);background:var(--ink2)}
+.banner{flex:0 0 auto;display:flex;gap:1.25rem;align-items:stretch;padding:.9rem 1.25rem;border-bottom:1px solid var(--line);background:var(--ink2)}
 .qr-slot{flex:0 0 auto;width:112px;height:112px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);display:flex;align-items:center;justify-content:center;padding:6px;overflow:hidden}
 .qr-slot.pending{background:var(--ink);color:var(--muted);font-size:.62rem;text-align:center;padding:.5rem}
 .qr-slot img,.qr-slot canvas{width:100%;height:100%}
@@ -291,6 +291,7 @@ select{
 .lockcard b{display:block;font-family:var(--cond);font-size:1.7rem;line-height:1.15;margin-bottom:.5rem}
 .lockcard p{margin:0;color:var(--muted);font-size:.95rem}
 #lockStrip{
+  flex:0 0 auto;
   background:var(--confused);color:#2A0A06;font-family:var(--cond);font-weight:700;
   letter-spacing:.08em;text-transform:uppercase;text-align:center;
   padding:.4rem;font-size:.82rem;
@@ -306,13 +307,21 @@ select{
 .meter{flex:1;display:flex;flex-direction:column;gap:.5rem;min-width:0}
 .meter .top{display:flex;align-items:baseline;gap:1rem}
 .meter .top .right{margin-left:auto;display:flex;gap:.5rem;align-items:center}
-.joinurl{
-  font-family:var(--mono);font-weight:600;color:var(--raise);
-  font-size:clamp(.95rem,2vw,1.9rem);line-height:1.4;align-self:center;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
-  letter-spacing:-.01em;
+.joinbar{
+  flex:0 0 auto;
+  display:flex;align-items:baseline;justify-content:center;gap:.9rem;
+  background:var(--ink2);border-bottom:1px solid var(--line);
+  padding:.5rem 1rem;flex-wrap:wrap;
 }
-@media (max-width:900px){ .joinurl{font-size:.9rem} }
+.joinbar .lbl{
+  font-family:var(--cond);font-weight:700;text-transform:uppercase;
+  letter-spacing:.16em;font-size:.78rem;color:var(--muted);
+}
+.joinbar .url{
+  font-family:var(--mono);font-weight:600;color:var(--raise);
+  font-size:clamp(1.1rem,2.6vw,2.4rem);line-height:1.3;
+  letter-spacing:-.01em;overflow-wrap:anywhere;
+}
 .bar{flex:1;display:flex;gap:4px;min-height:64px}
 .seg{border-radius:8px;display:flex;align-items:center;justify-content:center;gap:.6rem;min-width:6.5rem;transition:flex-grow .45s cubic-bezier(.4,0,.2,1);font-family:var(--mono);font-weight:600;color:var(--ink);font-size:clamp(1.6rem,3.6vw,2.9rem);line-height:1;padding:0 .75rem}
 .seg span{font-family:var(--cond);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;opacity:.72}
@@ -461,13 +470,15 @@ body.demo{padding-top:1.5rem}
 <!-- TEACHER -->
 <section id="teacher" class="hidden">
   <div id="lockStrip" class="hidden">Participation locked — students cannot post or read anything</div>
+  <div class="joinbar hidden" id="joinBar">
+    <span class="lbl">Join at</span><span class="url" id="joinUrl"></span>
+  </div>
   <header class="banner">
     <div class="qr-slot pending" id="qr">QR code appears here once this page is on a real URL</div>
     <div class="meter">
       <div class="top">
         <span class="eyebrow">Confusion meter</span>
         <span class="eyebrow" id="respTotal"></span>
-        <span class="joinurl" id="joinUrl"></span>
         <span class="right">
           <button class="ghost" id="resetMeter">Reset meter</button>
           <button class="ghost" id="fs">Full screen</button>
@@ -1489,7 +1500,9 @@ function render(){
 setInterval(render,30000);
 
 /* ============================ nav ============================ */
+let userNavigated=false;
 function goto(view){
+  userNavigated=true;
   ['#landing','#student','#gate','#teacher'].forEach(id=>show(id,false));
   show('#'+view);
   try{ location.hash = view==='landing'?'':view; }catch(e){}
@@ -1585,7 +1598,9 @@ $('#lockToggle').onclick=()=>{
 let qrDrawn=false, qrBigDrawn=false, qrUrl='';
 (function showJoinUrl(){
   const u=(window.SITE_URL||'').replace(/^https?:\/\//,'').replace(/\/$/,'');
-  if(u) $('#joinUrl').textContent=u;
+  if(!u) return;
+  $('#joinUrl').textContent=u;
+  $('#joinBar').classList.remove('hidden');
 })();
 function drawQR(){
   if(qrDrawn) return;
@@ -1649,9 +1664,13 @@ document.addEventListener('keydown',e=>{
     render();
   });
 
-  const h=(location.hash||'').replace('#','');
-  goto(h==='student'?'student':'landing');
-  studentTab('live'); render();
+  // a slow connection must not yank someone back to the landing page
+  if(!userNavigated){
+    const h=(location.hash||'').replace('#','');
+    goto(h==='student'?'student':'landing');
+    studentTab('live');
+  }
+  render();
 })();
 function subscribeTeacherAtt(){
   if(state.attSubbed||!store) return;
